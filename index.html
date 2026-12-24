@@ -644,6 +644,40 @@ body.qopen .roboLayer{display:flex !important}
 @keyframes champGlow{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 0 0 3px rgba(251,191,36,.55),0 0 26px rgba(251,191,36,.45);transform:scale(1.03)}}
 #endWin{font-size:32px !important;line-height:1.5}
 body.playing #musBtn{display:none !important}
+/* ---------- intro ---------- */
+#scr-intro{display:grid;place-items:center;min-height:78vh;text-align:center}
+.introWrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.introRobo{width:190px;height:190px;object-fit:contain;filter:drop-shadow(0 18px 34px rgba(0,0,0,.6));animation:hover 3.4s ease-in-out infinite}
+.introTitle{font-size:30px;font-weight:900;letter-spacing:.3px}
+.introSub{font-size:13px;opacity:.6;margin-bottom:16px}
+.introGo{max-width:280px;font-size:19px !important;padding:16px !important;animation:glowPulse 2.2s ease-in-out infinite}
+@keyframes glowPulse{0%,100%{box-shadow:0 10px 30px -10px rgba(251,191,36,.5)}50%{box-shadow:0 14px 40px -8px rgba(251,191,36,.85)}}
+
+/* ---------- إعداد: التايمرات والأسماء ---------- */
+.srow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.srow:last-child{border-bottom:0}
+.srow .nm{flex:1;font-size:13.5px;font-weight:700}
+.srow button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.08);color:#fff;font-size:18px;font-weight:800;line-height:1}
+.srow .val{min-width:46px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums;font-size:15px}
+.srow .val.off{opacity:.45;font-size:12.5px}
+.tnameRow{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.tnameRow .hdr{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
+.tnameRow input,.tnameRow textarea{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+  border-radius:12px;color:#fff;padding:9px 11px;font:inherit;font-size:13.5px}
+.tnameRow textarea{min-height:54px;resize:vertical}
+#setupBtns{display:flex;gap:10px;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40}
+#setupBtns .btn{flex:1;margin:0;box-shadow:0 14px 34px -12px rgba(0,0,0,.85)}
+#setupBtns #startBtn{flex:1.25;font-size:16.5px}
+body:not(.playing) .wrap{padding-bottom:104px}
+
+/* ---------- مودال: بلور وتعتيم ---------- */
+#scr-review.modalish,#scr-edit.modalish{position:fixed;inset:0;z-index:120;overflow:auto;padding:14px;
+  background:rgba(6,4,12,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#transZone:not(.hidden){position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:16px;overflow:auto;
+  background:rgba(6,4,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#transZone .card{max-width:440px;width:100%;margin:0}
+.wheelModal{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);background:rgba(6,4,12,.62)}
 </style>
 </head>
 <body>
@@ -664,7 +698,16 @@ body.playing #musBtn{display:none !important}
   </div>
 
   <!-- ============ SETUP ============ -->
-  <section id="scr-setup">
+  <section id="scr-intro">
+    <div class="introWrap">
+      <img class="introRobo" src="robo.png" alt="روبو" onerror="this.style.display='none'">
+      <div class="introTitle">مسابقة العباقرة</div>
+      <div class="introSub">لعبة الفرق · مُنجز</div>
+      <button class="btn full introGo" id="introGo">يلا بينا</button>
+    </div>
+  </section>
+
+  <section id="scr-setup" class="hidden>>
     <div class="card">
       <div class="lbl">عدد الفرق</div>
       <div class="stepper">
@@ -720,7 +763,24 @@ body.playing #musBtn{display:none !important}
       <div class="hint" id="bankInfo">مفيش أسئلة لسه.</div>
     </div>
 
-    <button class="btn full" id="toReview" style="margin-top:14px" disabled>راجع الأسئلة</button>
+      <div class="card">
+        <div class="row spread" style="margin-bottom:4px">
+          <div class="lbl" style="margin:0">وقت كل مرحلة (ثانية)</div>
+          <button class="btn ghost" id="allSixty" style="font-size:12px;padding:7px 10px">الكل ٦٠</button>
+        </div>
+        <div id="stageTimerRows"></div>
+      </div>
+
+      <div class="card">
+        <div class="lbl">أسماء الفرق والطلاب (اختياري)</div>
+        <div id="teamNameRows"></div>
+        <div class="hint" style="margin-top:2px">اكتبي اسم الفريق، وأسماء طلابه كل اسم في سطر — أو سيبيها فاضية.</div>
+      </div>
+
+      <div id="setupBtns">
+        <button class="btn ghost" id="toReview">راجع</button>
+        <button class="btn" id="startBtn">ابدأ</button>
+      </div>
   </section>
 
   <!-- ============ REVIEW ============ -->
@@ -735,8 +795,8 @@ body.playing #musBtn{display:none !important}
     </div>
     <div id="revWarn"></div>
     <div class="card" id="revList"></div>
-    <button class="btn full" id="startBtn" style="margin-top:14px">ابدأ</button>
-    <div class="hint" style="text-align:center">تقدر تعدلي أو تمسحي أي سؤال قبل ما نبدأ.</div>
+    <button class="btn full" id="revClose" style="margin-top:14px">رجوع للإعداد</button>
+    <div class="hint" style="text-align:center">تقدر تعدلي أو تمسحي أي سؤال من نفس الشاشة.</div>
   </section>
 
   <!-- ============ EDITOR ============ -->
@@ -1508,7 +1568,8 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;',
 const _bags=new WeakMap();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function teamName(i){ const c=COLORS[i%COLORS.length];
-  return `<span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b});box-shadow:0 0 12px ${c.a}"></span><b class="tnum" style="color:${c.a}">${i+1}</b>`; }
+  const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : (i+1);
+  return `<span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b});box-shadow:0 0 12px ${c.a}"></span><b class="tnum" style="color:${c.a}">${nm}</b>`; }
 
 /* ---------- توزيع عادل ---------- */
 function fairOrder(teams, per){
@@ -1736,8 +1797,11 @@ const DEMO_TEAMS=3, DEMO_PER=2;
 function showScreen(name){
   S.screen=name;
   document.body.classList.toggle('playing', name==='play');
-  ['setup','review','edit','play','end'].forEach(k=>{
-    const el=$('#scr-'+k); if(el) el.classList.toggle('hidden', k!==name);
+  const overlay = (name==='review'||name==='edit');
+  ['intro','setup','review','edit','play','end'].forEach(k=>{
+    const el=$('#scr-'+k); if(!el) return;
+    if(overlay){ el.classList.toggle('hidden', k!==name); el.classList.toggle('modalish', k===name); }
+    else { el.classList.toggle('hidden', k!==name); el.classList.remove('modalish'); }
   });
   localize();
   applyRoboPos();
@@ -1773,6 +1837,7 @@ function renderSetup(){
   const dr=$('#demoRow'); if(dr) dr.style.display = S.demo ? 'flex' : 'none';
   const db=$('#demoBtn'); if(db) db.textContent = S.demo ? 'اعملي بنك تجريبي تاني' : 'جرّبي بأسئلة تجريبية';
   renderPickRows();
+  renderStageTimers(); renderTeamNames();
   localize();
 }
 
@@ -1786,6 +1851,48 @@ function estSeconds(){
     sec += qs*(per+10);
   });
   return sec;
+}
+function stageSecOf(k){
+  if(S.stageSec && S.stageSec[k]!=null) return Number(S.stageSec[k]);
+  const st=STAGES.find(x=>x.k===k); return st && st.sec ? st.sec : 60;
+}
+function renderStageTimers(){
+  S.stageSec = S.stageSec || {};
+  const box=$('#stageTimerRows'); if(!box) return;
+  box.innerHTML = STAGES.filter(st=>st.k!=='luck').map(st=>{
+    const v=stageSecOf(st.k);
+    return `<div class="srow" data-k="${st.k}">
+      <span class="nm">${t(st.name)}</span>
+      <button class="minus" aria-label="أقل">−</button>
+      <span class="val ${v?'':'off'}">${v? v : 'بدون'}</span>
+      <button class="plus" aria-label="أكثر">+</button>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.srow').forEach(row=>{
+    const k=row.dataset.k;
+    row.querySelector('.minus').onclick=()=>{ const v=stageSecOf(k); S.stageSec[k]=Math.max(0,v-15); save(); renderStageTimers(); renderEstimate(); };
+    row.querySelector('.plus').onclick=()=>{ const v=stageSecOf(k); S.stageSec[k]=Math.min(300,v+15); save(); renderStageTimers(); renderEstimate(); };
+  });
+  const all=$('#allSixty');
+  if(all) all.onclick=()=>{ STAGES.forEach(st=>{ if(st.k!=='luck') S.stageSec[st.k]=60; }); save(); renderStageTimers(); renderEstimate(); };
+}
+function renderTeamNames(){
+  S.teamNames = S.teamNames || {}; S.teamStudents = S.teamStudents || {};
+  const box=$('#teamNameRows'); if(!box) return;
+  box.innerHTML = Array.from({length:S.teams},(_,i)=>{
+    const c=COLORS[i%COLORS.length];
+    return `<div class="tnameRow" data-i="${i}">
+      <div class="hdr"><span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b})"></span>
+        <span style="color:${c.a}">الفريق ${i+1}</span></div>
+      <input class="tname" placeholder="اسم الفريق (اختياري)" value="${(S.teamNames[i]||'').replace(/"/g,'&quot;')}">
+      <textarea class="tstud" placeholder="أسماء الطلاب — كل اسم في سطر">${(S.teamStudents[i]||'')}</textarea>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.tnameRow').forEach(row=>{
+    const i=row.dataset.i;
+    row.querySelector('.tname').oninput=e=>{ S.teamNames[i]=e.target.value.trim(); save(); };
+    row.querySelector('.tstud').oninput=e=>{ S.teamStudents[i]=e.target.value; save(); };
+  });
 }
 function renderEstimate(){
   const el=$('#estLine'); if(!el) return;
@@ -2337,7 +2444,8 @@ function showQuestion(team){
   if(!S._startSaid){ S._startSaid=true; roboSay(pick(R().start),4600,'start'); }
   const optsHtml = (q.opts&&q.opts.length) ? `<div class="opts">${q.opts.map((o,i)=>
       `<button class="opt" data-i="${i}"><span class="k">${(LANG==='en'?'ABCDEFGH'[i]:'أبجد'[i])||(i+1)}</span><span data-raw>${esc(o)}</span></button>`).join('')}</div>` : '';
-  const timerHtml = st.sec ? `<div class="tring" id="tring"><div class="num" id="tnum">${st.sec}</div>
+  const _qsec = stageSecOf(st.k);
+  const timerHtml = _qsec ? `<div class="tring" id="tring"><div class="num" id="tnum">${_qsec}</div>
       <div class="bar"><i id="tbar" style="width:100%"></i></div></div>` : '';
   zone.innerHTML = `<div class="qcard" style="border-color:${c.a}66;box-shadow:0 26px 70px -30px ${c.a}88">
       <div class="qhead"><div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div>${timerHtml}</div>
@@ -2379,7 +2487,7 @@ function showQuestion(team){
   }catch(e){}
   localize();
 
-  if(st.sec){ startTimer(st.sec); }
+  if(_qsec){ startTimer(_qsec); }
   if(st.k==='press'){ setTimeout(()=>roboSay(pick(R().pressRead)+' '+q.q, 6500,'start'), 450); }
   save();
 }
@@ -2740,6 +2848,8 @@ $('#toReview').onclick=()=>{
   S.plan=buildPlan(); save(); renderReview(); showScreen('review');
 };
 $('#backSetup').onclick=()=>{ showScreen('setup'); renderSetup(); };
+$('#revClose').onclick=()=>{ showScreen('setup'); renderSetup(); };
+$('#introGo').onclick=()=>{ try{ unlockAudio(); }catch(e){} startMusic(); showScreen('setup'); renderSetup(); };
 const homeBtnEl=document.getElementById('homeBtn');
 if(homeBtnEl) homeBtnEl.onclick=()=>{ try{ stopTimer(); }catch(e){} hideRobo&&hideRobo(); FLOW.state='setup'; FLOW.seq++; showScreen('setup'); renderSetup(); };
 $('#toEditor').onclick=()=>openEditor(null);
@@ -2776,7 +2886,7 @@ $('#againBtn').onclick=()=>{ S.started=false; S.stage=0; S.qi=0; S.scores=[]; S.
   if(S.lang){ LANG=S.lang; }
   FLOW.state='setup'; FLOW.stage=0; FLOW.qi=0; FLOW.seq=0;
   applyLang();
-  renderSetup(); showScreen('setup');
+  renderSetup(); showScreen('intro');
 })();
 </script>
 </body>
