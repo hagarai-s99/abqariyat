@@ -595,7 +595,11 @@ select.sel option{background:#171022;color:#fff}
   background:rgba(6,4,12,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .wheelCard{width:min(92vw,420px);background:linear-gradient(170deg,#191129,#0d0918);border:1px solid rgba(255,255,255,.14);
   border-radius:22px;padding:18px 16px 16px;box-shadow:0 30px 80px -20px #000;text-align:center}
-.wheelCard .pw{width:100%;max-width:300px;margin:0 auto}
+.wheelCard .pw{width:100%;max-width:300px;margin:0 auto;position:relative}
+.pw .pin{position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:0;height:0;z-index:9;
+  border-left:15px solid transparent;border-right:15px solid transparent;border-top:28px solid #fbbf24;
+  filter:drop-shadow(0 0 9px rgba(251,191,36,.95)) drop-shadow(0 3px 6px rgba(0,0,0,.7));
+  animation:pinNudge .85s ease-in-out infinite}
 .wheelWin{margin-top:12px;font-size:22px;font-weight:900;padding:12px;border-radius:16px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);animation:pop .35s ease-out}
 @keyframes pop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
