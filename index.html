@@ -164,8 +164,11 @@ body.qopen .roboLayer{display:none}
 .acts.ansacts{justify-content:center;gap:16px}
 
 /* ---------- timer ---------- */
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.qhead .qtag{margin:0}
+.qhead .tring{flex:1;min-width:0;margin-top:0}
 .tring{display:flex;align-items:center;gap:10px;margin-top:14px}
-.tring .num{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;min-width:44px}
+.tring .num{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;min-width:38px}
 .tring .bar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
 .tring .bar i{display:block;height:100%;background:linear-gradient(90deg,#f87171,#fbbf24);transition:width .3s linear}
 .tring.low .num{color:#f87171;animation:blink .8s infinite}
@@ -606,28 +609,28 @@ select.sel option{background:#171022;color:#fff}
 
 /* ---------- روبو ثابت فوق في نص الشاشة، والكلام pop-up ---------- */
 .roboLayer{position:fixed !important;top:auto !important;left:8px !important;right:auto !important;
-  bottom:calc(72px + env(safe-area-inset-bottom)) !important;
+  bottom:calc(8px + env(safe-area-inset-bottom)) !important;
   left:2px !important;z-index:150 !important;margin:0 !important;padding:0 !important;display:flex !important;
   justify-content:flex-start !important;align-items:flex-end !important;height:auto !important;pointer-events:none}
 body.qopen .roboLayer{display:flex !important}
 #roboBox{flex-direction:column !important;align-items:flex-start !important;gap:6px !important;position:relative !important;
   max-width:min(94vw,560px) !important;width:auto !important;padding:0 !important;opacity:1 !important}
 #roboBox.pinned{opacity:1 !important}
-.roboImg{width:84px !important;height:84px !important;animation:hover 3.4s ease-in-out infinite}
+.roboImg{width:132px !important;height:132px !important;animation:hover 3.4s ease-in-out infinite}
 .roboBubble{opacity:0;transform:translateY(-8px) scale(.96);pointer-events:none;
   transition:opacity .22s ease, transform .22s ease;font-size:16px !important;padding:10px 14px !important;
   border-radius:16px !important;max-width:92vw;text-align:center}
 .roboBubble.show{opacity:1;transform:none}
-@media(max-width:420px){ .roboImg{width:70px !important;height:70px !important} .roboBubble{font-size:14.5px !important} }
+@media(max-width:420px){ .roboImg{width:124px !important;height:124px !important} .roboBubble{font-size:14.5px !important} }
 
 /* الفقاعة تطلع تحت في مساحة فاضية — مش فوق أي زرار */
 /* فقاعة روبو: بتطلع تحت روبو نفسه فوق الشاشة — مش بتغطي أي زرار، وبتختفي بعد ٢.٦ ثانية */
-.roboBubble{position:absolute !important;bottom:calc(100% + 6px) !important;top:auto !important;left:0 !important;
-  transform:translateY(8px) scale(.97) !important;
-  width:min(84vw,370px) !important;max-height:104px;overflow:hidden;
+.roboBubble{position:absolute !important;bottom:8px !important;top:auto !important;left:calc(100% + 10px) !important;
+  transform:translateX(-6px) scale(.97) !important;
+  width:min(58vw,225px) !important;max-height:104px;overflow:hidden;
   z-index:200 !important;pointer-events:none !important;text-align:right}
 /* النقط بتفضل ظاهرة — الفقاعة بقت تحت روبو في مساحة فاضية */
-.roboBubble.show{transform:translateY(0) scale(1) !important}
+.roboBubble.show{transform:translateX(0) scale(1) !important}
 .roboMouth{position:absolute;left:50%;top:41%;width:7%;height:3%;background:#8ef0ff;border-radius:45%/60%;
   transform:translate(-50%,-50%);opacity:0;pointer-events:none;box-shadow:0 0 6px rgba(142,240,255,.9)}
 #roboBox.talking .roboMouth{opacity:1;animation:mouthFlap .17s ease-in-out infinite alternate}
@@ -654,6 +657,7 @@ body.qopen .roboLayer{display:flex !important}
     <div class="row" style="gap:8px">
       <button class="iconbtn" id="langBtn" aria-label="Language">EN</button>
       <button class="iconbtn" id="sndBtn" aria-label="الصوت">🔊</button>
+      <button class="iconbtn" id="musBtn" aria-label="الموسيقى" title="الموسيقى">🎵</button>
       <button class="iconbtn" id="homeBtn" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">⌂</button>
     </div>
   </div>
@@ -1217,8 +1221,9 @@ function showRobo(text, ms){
   box.classList.add('on','talking');
   if(bub) bub.classList.add('show');
   document.body.classList.add('robosay');
+  musicDuck(true);
   clearTimeout(roboHideH);
-  roboHideH=setTimeout(()=>{ if(bub) bub.classList.remove('show'); box.classList.remove('talking'); document.body.classList.remove('robosay'); }, Math.min(ms||3200, 2600));
+  roboHideH=setTimeout(()=>{ if(bub) bub.classList.remove('show'); box.classList.remove('talking'); document.body.classList.remove('robosay'); musicDuck(false); }, Math.min(ms||3200, 2600));
 }
 /* روبو نفسه مايختفيش أبداً — بنخفي الفقاعة بس */
 function hideRobo(){ const b=$('#roboBox'); if(!b) return; const bub=b.querySelector('.roboBubble'); if(bub) bub.classList.remove('show'); document.body.classList.remove('robosay'); }
@@ -1946,6 +1951,7 @@ function startGame(){
   STAGES.forEach(st=>{ if(st.k!=='luck') S.qmap[st.k]=questionsFor(st.k, S.plan[st.k].length); });
   S.stage=0; S.qi=0; S.started=true; S.usedLuck=[]; S.dbl=false; S.introDone={}; S.bonus=0;
   S._startSaid=false; S._endAnnounced=false;
+  startMusic();
   S.cards = Array.from({length:S.teams},()=>({new:false,time:false,double:false}));
   S.answered = Array.from({length:S.teams},()=>0);
   S.stars = Array.from({length:S.teams},()=>0);
@@ -2333,7 +2339,7 @@ function showQuestion(team){
   const timerHtml = st.sec ? `<div class="tring" id="tring"><div class="num" id="tnum">${st.sec}</div>
       <div class="bar"><i id="tbar" style="width:100%"></i></div></div>` : '';
   zone.innerHTML = `<div class="qcard" style="border-color:${c.a}66;box-shadow:0 26px 70px -30px ${c.a}88">
-      <div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div>
+      <div class="qhead"><div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div>${timerHtml}</div>
       <div class="qtext" data-raw>${esc(q.q).replace(/\.\.\.|…/g,'<span class="qblank">…</span>')}</div>
       ${optsHtml}
       <div id="ansBox"></div>
@@ -2344,7 +2350,6 @@ function showQuestion(team){
       <div class="acts" style="margin-top:8px">
         <button class="btn ghost" id="revBtn" style="flex:1;font-size:13.5px;padding:11px">اعرض الإجابة</button>
       </div>
-      ${timerHtml}
       ${cardsHTML(team)}
     </div>`;
 
@@ -2650,6 +2655,15 @@ function speakText(text){
     return true;
   }catch(e){ return false; }
 }
+let musicEl=null, musicOn=true;
+function startMusic(){
+  try{
+    if(!musicOn) return;
+    if(!musicEl){ musicEl=new Audio('music-intro.ogg'); musicEl.loop=true; musicEl.volume=0.12; musicEl.preload='auto'; }
+    const p=musicEl.play(); if(p&&p.catch) p.catch(()=>{});
+  }catch(e){}
+}
+function musicDuck(on){ try{ if(musicEl) musicEl.volume = on?0.035:0.12; }catch(e){} }
 function jumpRobo(){ const b=$('#roboBox'); if(!b) return; b.classList.add('jump'); setTimeout(()=>b.classList.remove('jump'),2100); }
 function confetti(n){
   if(typeof n!=='number') n=26;
@@ -2665,6 +2679,11 @@ function confetti(n){
 
 /* ---------- الأحداث ---------- */
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
+$('#musBtn').onclick=()=>{
+  musicOn=!musicOn;
+  const b=$('#musBtn'); if(b) b.textContent = musicOn?'🎵':'🔇';
+  try{ if(!musicOn && musicEl) musicEl.pause(); else if(musicOn) startMusic(); }catch(e){}
+};
 $('#langBtn').onclick=()=>{ LANG = LANG==='en'?'ar':'en'; S.lang=LANG; save(); applyLang(); };
 $('#tmMinus').onclick=()=>{ if(S.teams>2){ S.teams--; S.plan=null; save(); renderSetup(); } };
 $('#tmPlus').onclick=()=>{ if(S.teams<COLORS.length){ S.teams++; S.plan=null; save(); renderSetup(); } };
