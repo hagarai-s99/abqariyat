@@ -643,6 +643,7 @@ body.qopen .roboLayer{display:flex !important}
 .stagetrans .prow.champ{animation:champGlow 1.1s ease-in-out 3;border-radius:16px}
 @keyframes champGlow{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 0 0 3px rgba(251,191,36,.55),0 0 26px rgba(251,191,36,.45);transform:scale(1.03)}}
 #endWin{font-size:32px !important;line-height:1.5}
+body.playing #musBtn{display:none !important}
 </style>
 </head>
 <body>
@@ -1951,7 +1952,7 @@ function startGame(){
   STAGES.forEach(st=>{ if(st.k!=='luck') S.qmap[st.k]=questionsFor(st.k, S.plan[st.k].length); });
   S.stage=0; S.qi=0; S.started=true; S.usedLuck=[]; S.dbl=false; S.introDone={}; S.bonus=0;
   S._startSaid=false; S._endAnnounced=false;
-  startMusic();
+  stopMusic();
   S.cards = Array.from({length:S.teams},()=>({new:false,time:false,double:false}));
   S.answered = Array.from({length:S.teams},()=>0);
   S.stars = Array.from({length:S.teams},()=>0);
@@ -1985,7 +1986,7 @@ function enterQuestion(seq, team){
   showQuestion(team);
 }
 function enterFinal(seq){ endGame(); }
-function enterSetup(seq){ showScreen('setup'); renderSetup(); }
+function enterSetup(seq){ showScreen('setup'); renderSetup(); startMusic(); }
 
 /* ---------- شاشة اللعب ---------- */
 function teamCols(t){
@@ -2663,6 +2664,7 @@ function startMusic(){
     const p=musicEl.play(); if(p&&p.catch) p.catch(()=>{});
   }catch(e){}
 }
+function stopMusic(){ try{ if(musicEl){ musicEl.pause(); musicEl.currentTime=0; } }catch(e){} }
 function musicDuck(on){ try{ if(musicEl) musicEl.volume = on?0.035:0.12; }catch(e){} }
 function jumpRobo(){ const b=$('#roboBox'); if(!b) return; b.classList.add('jump'); setTimeout(()=>b.classList.remove('jump'),2100); }
 function confetti(n){
@@ -2679,6 +2681,7 @@ function confetti(n){
 
 /* ---------- الأحداث ---------- */
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
+document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
 $('#musBtn').onclick=()=>{
   musicOn=!musicOn;
   const b=$('#musBtn'); if(b) b.textContent = musicOn?'🎵':'🔇';
