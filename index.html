@@ -630,7 +630,7 @@ body:not(.playing) .roboLayer{opacity:.92}
 #scr-setup{padding-bottom:88px}
 
 /* الفقاعة تطلع تحت في مساحة فاضية — مش فوق أي زرار */
-/* فقاعة روبو: بتطلع تحت روبو نفسه فوق الشاشة — مش بتغطي أي زرار، وبتختفي بعد ٢.٦ ثانية */
+/* فقاعة روبو: بتطلع تحت روبو نفسه فوق الشاشة — مش بتغطي أي زرار، وبتختفي بعد 2.6 ثانية */
 .roboBubble{position:absolute !important;bottom:8px !important;top:auto !important;left:calc(100% + 10px) !important;
   transform:translateX(-6px) scale(.97) !important;
   width:min(58vw,225px) !important;max-height:104px;overflow:hidden;
@@ -737,26 +737,26 @@ body.mblur:not(.qopen) #pickZone{margin-top:10px}
 /* v43 د: الصناديق متطابقة قبل الفتح */
 .tbox3[data-tn=""]::after{display:none}
 .tbox3[data-tn=""]::before{border-color:rgba(255,255,255,.22);box-shadow:0 0 0 3px rgba(255,255,255,.05) inset,inset 0 0 26px -12px rgba(255,255,255,.5)}
-/* v43 ط٦: روبو مش واقف على البورد/الزرار */
+/* v43 ط6: روبو مش واقف على البورد/الزرار */
 body.playing .roboLayer{transform:scale(.6);transform-origin:bottom left;left:2px !important;bottom:2px !important;opacity:.9;z-index:5}
 body.playing .roboBubble{font-size:15px;padding:9px 12px;max-width:58vw}
-/* v43 ط١٠: شبكة الصناديق على ٣٩٠px */
+/* v43 ط10: شبكة الصناديق على 390px */
 @media (max-width:430px){
   .pickerPanel{inset:auto 10px 92px 10px !important;max-height:min(46dvh,340px) !important;padding:10px 12px !important}
   .boxgrid{grid-template-columns:repeat(auto-fit,minmax(84px,1fr)) !important;gap:10px !important}
   .pickerPanel .pw{width:min(19vh,132px)}
 }
-/* v43 ط١١: الفراغ تحت شاشة الفايز */
+/* v43 ط11: الفراغ تحت شاشة الفايز */
 #pickZone .card,#qZone .card{padding-bottom:20px}
 #scr-play .podium{margin-bottom:6px}
-/* v43 ط٢/ط١٠: لوحة الصناديق على اللابتوب ما تتمدّدش */
+/* v43 ط2/ط10: لوحة الصناديق على اللابتوب ما تتمدّدش */
 .pickerPanel{max-width:600px;margin-inline:auto}
 .pickerPanel .boxgrid{max-width:520px;margin-inline:auto}
 .tbox3{max-width:170px;margin-inline:auto}
 /* v43f: نص الاختيار يفضل ملزوق في المفتاح مهما كان نوعه (أرقام أو حروف) */
 .opt span[data-raw]{flex:1;text-align:right;direction:rtl;unicode-bidi:isolate;font-family:Tahoma,"Segoe UI",Arial,sans-serif;font-size:16.5px}
 body[dir="ltr"] .opt span[data-raw],html[lang="en"] .opt span[data-raw]{text-align:left;direction:ltr}
-/* v43 ط٦: روبو ما يغطيش كارت السؤال */
+/* v43 ط6: روبو ما يغطيش كارت السؤال */
 /* v48: روبو ظاهر في كل شاشات اللعب — الفقاعة بس بتختفي وقت السؤال */
 body.playing .roboLayer,body.qopen .roboLayer{display:flex !important;transform:none !important;transform-origin:bottom left;
   left:5px !important;right:auto !important;bottom:5px !important;top:auto !important;z-index:400 !important;opacity:1 !important;visibility:visible !important}
@@ -765,7 +765,7 @@ body.qopen .roboBubble{display:none !important}
 /* v50: روبو فوق زر «ارمي الكورة» في شاشة الكورة */
 body.pickball .roboLayer{bottom:84px !important}
 body.pickball .roboImg{width:56px !important;height:56px !important}
-/* v51: شارات «بعد ٨ أسئلة» ما تتغطاش بروبو */
+/* v51: شارات «بعد 8 أسئلة» ما تتغطاش بروبو */
 #qZone .cardsRow{padding-inline-end:62px}
 /* v51: زر مسابقة جديدة مش بعرض الشاشة على اللابتوب */
 #scr-end #againBtn{max-width:520px;margin:14px auto 0 !important;display:block;width:100%}
@@ -834,14 +834,14 @@ body:not(.playing) .wrap{padding-bottom:150px}
       <div class="lbl">أسئلة لكل فريق في كل مرحلة</div>
       <div class="seg" id="perSeg">
         <button data-n="2">سؤالين</button>
-        <button data-n="3" class="on">٣ أسئلة</button>
-        <button data-n="4">٤ أسئلة</button>
+        <button data-n="3" class="on">3 أسئلة</button>
+        <button data-n="4">4 أسئلة</button>
       </div>
       <div class="lbl" style="margin-top:12px">كارت مساعدة كل</div>
       <div class="seg" id="unlockSeg">
-        <button data-u="3">٣ أسئلة</button>
-        <button data-u="4" class="on">٤ أسئلة</button>
-        <button data-u="5">٥ أسئلة</button>
+        <button data-u="3">3 أسئلة</button>
+        <button data-u="4" class="on">4 أسئلة</button>
+        <button data-u="5">5 أسئلة</button>
       </div>
       <div class="est" id="estLine"></div>
     </div>
@@ -859,7 +859,7 @@ body:not(.playing) .wrap{padding-bottom:150px}
         <button class="btn ghost" id="fetchBtn" style="flex:1">هات الأسئلة من الشيت</button>
       </div>
       <div class="hint" data-i18n-html="أو الصقي الأسئلة هنا سطر لكل سؤال: <b>النوع | السؤال | أ | ب | ج | د | الإجابة</b><br>النوع: أكمل / اختيار / ضغط / ترجيح (أو اتركيه فاضي ونجزّعها أنا).">أو الصقي الأسئلة هنا سطر لكل سؤال: <b>النوع | السؤال | أ | ب | ج | د | الإجابة</b><br>النوع: أكمل / اختيار / ضغط / ترجيح (أو اتركيه فاضي ونجزّعها أنا).</div>
-      <textarea id="pasteBox" rows="4" data-i18n-ph="مثال:&#10;اختيار | ناتج ٧ × ٨ = | 54 | 56 | 58 | 64 | 56&#10;أكمل | الماء يغلي عند درجة ... | | | | | ١٠٠" placeholder="مثال:&#10;اختيار | ناتج ٧ × ٨ = | 54 | 56 | 58 | 64 | 56&#10;أكمل | الماء يغلي عند درجة ... | | | | | ١٠٠" style="margin-top:9px"></textarea>
+      <textarea id="pasteBox" rows="4" data-i18n-ph="مثال:&#10;اختيار | ناتج 7 × 8 = | 54 | 56 | 58 | 64 | 56&#10;أكمل | الماء يغلي عند درجة ... | | | | | 100" placeholder="مثال:&#10;اختيار | ناتج 7 × 8 = | 54 | 56 | 58 | 64 | 56&#10;أكمل | الماء يغلي عند درجة ... | | | | | 100" style="margin-top:9px"></textarea>
       <div class="row" style="margin-top:9px;gap:8px">
         <button class="btn ghost" id="parseBtn" style="flex:1">استخدم اللي كتبته</button>
       </div>
@@ -878,7 +878,7 @@ body:not(.playing) .wrap{padding-bottom:150px}
       <div class="card">
         <div class="row spread" style="margin-bottom:4px">
           <div class="lbl" style="margin:0">وقت كل مرحلة (ثانية)</div>
-          <button class="btn ghost" id="allSixty" style="font-size:12px;padding:7px 10px">الكل ٦٠</button>
+          <button class="btn ghost" id="allSixty" style="font-size:12px;padding:7px 10px">الكل 60</button>
         </div>
         <div id="stageTimerRows"></div>
       </div>
@@ -927,9 +927,9 @@ body:not(.playing) .wrap{padding-bottom:150px}
       <div class="row" style="gap:8px">
         <select class="sel" id="edStage"></select>
         <select class="sel" id="edXP" style="max-width:132px">
-          <option value="1">XP ١</option>
-          <option value="2">XP ٢</option>
-          <option value="3">XP ٣</option>
+          <option value="1">XP 1</option>
+          <option value="2">XP 2</option>
+          <option value="3">XP 3</option>
         </select>
       </div>
       <textarea id="edQ" rows="2" data-i18n-ph="نص السؤال" placeholder="نص السؤال"></textarea>
@@ -956,7 +956,7 @@ body:not(.playing) .wrap{padding-bottom:150px}
         <div class="nm" id="pStage">أكمل</div>
         <div class="sub" id="pSub">كمّلي الجملة</div>
       </div>
-      <div class="chip" id="pProg">١ / ١٢</div>
+      <div class="chip" id="pProg">1 / 12</div>
     </div>
     <div class="prog"><i id="pBar" style="width:0%"></i></div>
     <div class="scores" id="pScores"></div>
@@ -1183,7 +1183,7 @@ const STAGES = [
   {k:'why',    name:'علل',            sub:'اشرحي السبب',             pts:1, sec:75},
   {k:'predict',name:'ماذا يحدث',      sub:'توقّعي اللي هيحصل',       pts:1, sec:60},
   {k:'mcq',    name:'اختيار من متعدد', sub:'اختاري الإجابة الصح',    pts:1, sec:45},
-  {k:'press',  name:'تحت الضغط',      sub:'٣٠ ثانية بس',             pts:1, sec:30},
+  {k:'press',  name:'تحت الضغط',      sub:'30 ثانية بس',             pts:1, sec:30},
   {k:'tie',    name:'ضربات الترجيح',  sub:'XP مضاعف',                pts:2, sec:30},
   {k:'luck',   name:'عجلة الحظ',      sub:'بونص لكل فريق',           pts:0}
 ];
@@ -1206,16 +1206,16 @@ const TYPE_ALIASES = {
 /* ================== ملف الترجمة (كل نصوص الواجهة من هنا) ================== */
 const I18N = { en: {
  "علل": "Explain why", "اشرحي السبب": "Explain the reason", "ماذا يحدث": "What happens", "توقّعي اللي هيحصل": "Predict what happens",
- "مثال:\nاختيار | ناتج ٧ × ٨ = | 54 | 56 | 58 | 64 | 56\nأكمل | الماء يغلي عند درجة ... | | | | | ١٠٠": "Example:\nchoice | 7 × 8 = | 54 | 56 | 58 | 64 | 56\nfill | Water boils at ... | | | | | 100",
- "الوقت التقديري": "Estimated time", "دقيقة": "min", "كارت مساعدة كل": "Help card every", "أسئلة": "questions", "سؤالين": "2 questions", "مقفول": "Locked", "بعد {n} أسئلة": "after {n} questions", "كارت": "card", "مقفول — بيتفتح بعد {n} أسئلة": "Locked — opens after {n} questions", "الوقت أطول من ٤٥ دقيقة — قلّلي الأسئلة": "Over 45 minutes — cut some questions",
+ "مثال:\nاختيار | ناتج 7 × 8 = | 54 | 56 | 58 | 64 | 56\nأكمل | الماء يغلي عند درجة ... | | | | | 100": "Example:\nchoice | 7 × 8 = | 54 | 56 | 58 | 64 | 56\nfill | Water boils at ... | | | | | 100",
+ "الوقت التقديري": "Estimated time", "دقيقة": "min", "كارت مساعدة كل": "Help card every", "أسئلة": "questions", "سؤالين": "2 questions", "مقفول": "Locked", "بعد {n} أسئلة": "after {n} questions", "كارت": "card", "مقفول — بيتفتح بعد {n} أسئلة": "Locked — opens after {n} questions", "الوقت أطول من 45 دقيقة — قلّلي الأسئلة": "Over 45 minutes — cut some questions",
   "مسابقة العباقرة": "Genius Quiz",
  "لعبة الفرق · مُنجز": "Team game · Monjez",
  "عدد الفرق": "Number of teams",
  "فريق أقل": "Fewer teams",
  "فريق أكثر": "More teams",
  "أسئلة لكل فريق في كل مرحلة": "Questions per team per stage",
- "٣ أسئلة": "3 questions",
- "٤ أسئلة": "4 questions",
+ "3 أسئلة": "3 questions",
+ "4 أسئلة": "4 questions",
  "طريقة اختيار الفريق في كل مرحلة": "Team picker per stage",
  "كل مرحلة تقدر تكون بكورة، بعجلة، أو بصناديق الكنز — عشان الحصة تتنوع.": "Each stage can use the ball, the wheel, or treasure boxes.",
  "بنك الأسئلة من شيت جوجل": "Question bank from a Google Sheet",
@@ -1253,7 +1253,7 @@ const I18N = { en: {
  "عجلة الحظ": "Luck wheel",
  "كمّلي الجملة": "Complete the sentence",
  "اختاري الإجابة الصح": "Pick the right answer",
- "٣٠ ثانية بس": "30 seconds only",
+ "30 ثانية بس": "30 seconds only",
  "XP مضاعف": "Double XP",
  "بونص لكل فريق": "Bonus for every team",
  "كورة": "Ball",
@@ -1313,7 +1313,7 @@ const I18N = { en: {
  "مرحلة «{s}»: عندك {h} سؤال والمطلوب {r} — هتتكرر الأسئلة. زوّدي من الشيت.": "Stage \"{s}\": you have {h} questions and need {r} — questions will repeat. Add more from the sheet.",
  "مفيش أسئلة لسه — اكتبي سؤال فوق واضغطي «حفظ السؤال»، أو استوردي من الشيت.": "No questions yet — write one above and hit \"Save question\", or import from the sheet.",
  "أو الصقي الأسئلة هنا سطر لكل سؤال: <b>النوع | السؤال | أ | ب | ج | د | الإجابة</b><br>النوع: أكمل / اختيار / ضغط / ترجيح (أو اتركيه فاضي ونجزّعها أنا).": "Or paste the questions here, one per line: <b>type | question | A | B | C | D | answer</b><br>Type: fill / choice / pressure / tie-break (or leave it empty and I will spread them).",
- "مثال:<br>اختيار | ناتج ٧ × ٨ = | 54 | 56 | 58 | 64 | 56<br>أكمل | الماء يغلي عند درجة ... | | | | | ١٠٠": "Example:<br>choice | 7 × 8 = | 54 | 56 | 58 | 64 | 56<br>fill | Water boils at ... | | | | | 100",
+ "مثال:<br>اختيار | ناتج 7 × 8 = | 54 | 56 | 58 | 64 | 56<br>أكمل | الماء يغلي عند درجة ... | | | | | 100": "Example:<br>choice | 7 × 8 = | 54 | 56 | 58 | 64 | 56<br>fill | Water boils at ... | | | | | 100",
  "سؤال {i} من {n}": "Question {i} of {n}",
  "فريق {i}": "Team {i}"
 } };
@@ -1350,11 +1350,11 @@ function applyLang(){
 /* ================== ملف روبو: الجمل + المؤثرات (عدّلي من هنا) ================== */
 const ROBO = {
   start:['يلا يا أبطال!','جاهزين؟ يلا بينا.','سؤال جديد… ركزوا معايا.','شدّوا حيلكم، السؤال جاي.'],
-  warn10:['فاضل ١٠ ثواني!','الوقت بيخلص، بسرعة!','١٠ ثواني بس يا جماعة.','استعجلوا، الوقت بيطير.'],
+  warn10:['فاضل 10 ثواني!','الوقت بيخلص، بسرعة!','10 ثواني بس يا جماعة.','استعجلوا، الوقت بيطير.'],
   timeout:['الوقت خلص ومحدش جاوب.','خلص الوقت… السؤال اللي بعده.','محدش لحق يجاوب. نكمّل.'],
   noAnswer:['مفيش إجابة؟ طيب نشوف الصح.','ولا إجابة… دي كانت الإجابة.'],
   cardNew:['سؤال جديد جاي، ركزوا.','شيلت السؤال ده وجبت واحد تاني.','سؤال تاني، شدوا حيلكم.','ماشي، بدّلت السؤال. جاهزين؟'],
-  cardTime:['خدوا ١٥ ثانية زيادة.','الوقت بيجري، خدوا ١٥ كمان.','+١٥ ثانية على حسابي.','وقت زيادة، استغلوها.'],
+  cardTime:['خدوا 15 ثانية زيادة.','الوقت بيجري، خدوا 15 كمان.','+15 ثانية على حسابي.','وقت زيادة، استغلوها.'],
   cardDouble:['السؤال ده XP مضاعف.','ضاعفت الـXP، الفرصة كبيرة.','الـXP مضاعف على السؤال ده.','اللي جاوب صح هنا ياخد ضعف الـXP.'],
   noCards:['الكروت خلصت.','مفيش كروت تانية مع الفريق ده.'],
   timeOnly:['الكارت ده في مرحلة تحت الضغط.','الوقت الزيادة ليها معنى في مرحلة الوقت.'],
@@ -1364,7 +1364,7 @@ const ROBO = {
     why:['علل. ليه ده بيحصل؟','المرحلة دي سبب ونتيجة. اشرحوا السبب.'],
     predict:['ماذا يحدث؟ توقعوا اللي هيحصل.','خمّنوا بذكاء: إيه اللي هيحصل بعد كده؟'],
     mcq:['اختيار من متعدد. اختاروا إجابة واحدة.','دلوقتي اختيار من متعدد.'],
-    press:['تحت الضغط. ٣٠ ثانية بس.','الوقت بدأ. ٣٠ ثانية.'],
+    press:['تحت الضغط. 30 ثانية بس.','الوقت بدأ. 30 ثانية.'],
     tie:['ضربات الترجيح. كل سؤال XP مضاعف.','دلوقتي الحسم. الـXP هنا بيفرق.'],
     luck:['عجلة الحظ. كل فريق له لفة.','العجلة دلوقتي. حظ سعيد.']
   },
@@ -1617,7 +1617,7 @@ function maybeFunComment(){
   if(performance.now()-lastVoiceAt < 4200) return false;   /* مش بنقطع كلام روبـو */
   if(funSkip>0){ funSkip--; return false; }
   if(Math.random()>0.28) return false;
-  funSkip=2;                                               /* تعليق كل ٣ أسئلة بالكتير */
+  funSkip=2;                                               /* تعليق كل 3 أسئلة بالكتير */
   if(sayBank('r', 3600)) return true;
   const i=Math.floor(Math.random()*FUN_VOICE.length);
   showRobo(FUN_TEXT[i], 3800);
@@ -1663,8 +1663,8 @@ const PICK_METHODS = [{k:'ball',t:'كورة'},{k:'wheel',t:'عجلة'},{k:'boxes
 const BOX_SKIN = {a:'#6d28d9',b:'#1e1b4b'};
 const CARD_DEFS = [
   {k:'new',    ic:'بدّل', t:'سؤال تاني'},
-  {k:'time',   ic:'\u200E+١٥', t:'ثانية زيادة'},
-  {k:'double', ic:'×٢', t:'XP مضاعف'}
+  {k:'time',   ic:'\u200E+15', t:'ثانية زيادة'},
+  {k:'double', ic:'×2', t:'XP مضاعف'}
 ];
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') return v; }catch(e){ try{ localStorage.removeItem(KEY); }catch(_){} } return null; }
@@ -1672,7 +1672,7 @@ function load(){ try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(
 window.addEventListener('error', ()=>{ try{ document.querySelectorAll('body > section').forEach(sec=>sec.classList.add('hidden')); const s0=document.getElementById('scr-setup'); if(s0){ s0.classList.remove('hidden'); } document.body.classList.remove('playing','qopen'); }catch(e){} });
 
 /* ---------- أدوات ---------- */
-const AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+const AR = ['0','1','2','3','4','5','6','7','8','9'];
 const num = n => String(n);
 function toast(msg,ms=2200){
   const t=$('#toast'); t.textContent=msg; t.classList.add('on');
@@ -1818,18 +1818,18 @@ function demoBank(){
     {t:'predict', q:'ماذا يحدث لو رفعنا درجة حرارة الغاز في وعاء مقفول؟', opts:[], ans:'الضغط بيزيد'},
     {t:'predict', q:'ماذا يحدث للجليد لو حطيته في ماء دافي؟', opts:[], ans:'بيدوب ويتحول لماء'},
     {t:'mcq', q:'إيه اللي بيحصل للماء لما يتبخر؟', opts:['يتحول لبخار','يتجمد','يتحول لملح','يفقد وزنه'], ans:'يتحول لبخار'},
-    {t:'mcq', q:'٧ × ٨ = ؟', opts:['54','56','58','64'], ans:'56'},
+    {t:'mcq', q:'7 × 8 = ؟', opts:['54','56','58','64'], ans:'56'},
     {t:'mcq', q:'إيه الغاز اللي بنتنفسه ونحتاجه؟', opts:['النيتروجين','الأكسجين','ثاني أكسيد الكربون','الهيدروجين'], ans:'الأكسجين'},
-    {t:'mcq', q:'الكسر ٣/٤ يساوي؟', opts:['0.25','0.5','0.75','0.9'], ans:'0.75'},
+    {t:'mcq', q:'الكسر 3/4 يساوي؟', opts:['0.25','0.5','0.75','0.9'], ans:'0.75'},
     {t:'mcq', q:'إيه الكوكب المعروف بالكوكب الأحمر؟', opts:['المريخ','الزهرة','عطارد','زحل'], ans:'المريخ'},
     {t:'mcq', q:'كم عدد أيام الأسبوع؟', opts:['5','6','7','8'], ans:'7'},
     {t:'press', q:'اذكري ثلاثة ألوان من ألوان الطيف', opts:[], ans:'أحمر / برتقالي / أصفر / أخضر / أزرق'},
-    {t:'press', q:'ناتج ١٥ + ٢٧', opts:[], ans:'42'},
+    {t:'press', q:'ناتج 15 + 27', opts:[], ans:'42'},
     {t:'press', q:'كم ضلع في المثلث؟', opts:[], ans:'3'},
     {t:'press', q:'اسم العملية اللي بيصنع بيها النبات غذاؤه', opts:[], ans:'البناء الضوئي'},
     {t:'tie', q:'ليه السمك بيموت خارج الماء؟', opts:[], ans:'لأنه مش قادر ياخد أكسجين من الهوا بغياب الخياشيم'},
     {t:'tie', q:'فرق بين الراسب والمذاب', opts:[], ans:'الراسب مادة لم تذب، والمذاب هو المادة اللي ذابت'},
-    {t:'tie', q:'احسبي: ٦ × (٣ + ٢)', opts:[], ans:'30'},
+    {t:'tie', q:'احسبي: 6 × (3 + 2)', opts:[], ans:'30'},
     {t:'tie', q:'إيه اللي بيحصل للصوت لو المسافة زادت؟', opts:[], ans:'بيبقى أضعف'}
   ];
 }
@@ -2019,7 +2019,7 @@ function renderEstimate(){
   const m=Math.round(estSeconds()/60);
   el.className='est'+(m>45?' hot':(m>40?' warm':''));
   el.innerHTML = `<span>${t('الوقت التقديري')}</span><b dir="ltr">≈ ${m} ${t('دقيقة')}</b>`;
-  if(m>45) el.innerHTML += `<span class="hotmsg">${t('الوقت أطول من ٤٥ دقيقة — قلّلي الأسئلة')}</span>`;
+  if(m>45) el.innerHTML += `<span class="hotmsg">${t('الوقت أطول من 45 دقيقة — قلّلي الأسئلة')}</span>`;
   /* تحذير: مراحل مالهاش أسئلة من نوعها في البنك */
   try{
     const miss=STAGES.filter(st=>st.k!=='luck' && !(S.bank||[]).some(q=>q.t===st.k)).map(st=>t(st.name));
@@ -2048,7 +2048,7 @@ function renderPickRows(){
     b.onclick=()=>{ S.pick[b.dataset.s]=b.dataset.m; save(); renderPickRows(); sfx.tick(); };
   });
 }
-function arNum(v){ const d='٠١٢٣٤٥٦٧٨٩'; return String(v).replace(/\d/g,x=>d[+x]); }
+function arNum(v){ const d='0123456789'; return String(v).replace(/\d/g,x=>d[+x]); }
 function numTxt(v){ return LANG==='en' ? String(v) : arNum(v); }
 function teamWedgeSVG(){
   const n=S.teams, step=360/n;
@@ -2282,7 +2282,7 @@ function teamCols(t){
   if(t<=4) return 2;
   if(t<=6) return 3;
   if(t<=9) return 3;
-  return 5;              /* ١٠ فرق: ٥ × ٢ */
+  return 5;              /* 10 فرق: 5 × 2 */
 }
 function stageLayout(stageIdx){
   const t=S.teams, cols=teamCols(t), rows=Math.ceil(t/cols);
@@ -2471,7 +2471,7 @@ function runBall(targetIdx, done){
   const sh=ballShadowEl(); sh.classList.add('on');
   tiles.forEach(t=>{ t.classList.remove('dim','win','shine'); });
   const n=tiles.length;
-  /* كل الكروت بترتيب عشوائي، والمختار آخر واحد — والمدة الكلية ثابتة ~٤ ثواني */
+  /* كل الكروت بترتيب عشوائي، والمختار آخر واحد — والمدة الكلية ثابتة ~4 ثواني */
   const rest=[]; for(let i=0;i<n;i++){ if(i!==targetIdx) rest.push(i); }
   for(let i=rest.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const tmp=rest[i]; rest[i]=rest[j]; rest[j]=tmp; }
   const seq=rest.slice();
@@ -2778,7 +2778,7 @@ function score(team, pts, ok){
     renderScores(); renderTiles();
   } else {
     sfx.wrong();
-    /* روبـو بيتقمّص: ~٣٠٪ من الغلطات جملة «انسحب!» الكوميدية */
+    /* روبـو بيتقمّص: ~30٪ من الغلطات جملة «انسحب!» الكوميدية */
     const rw=Math.random();
     if(rw<0.10 && sndOn){ showRobo(VOICE_TEXT.din, 3200); playVoiceFile(DIN_VOICE); }
     else if(rw<0.20) roboSay(pick(R().wrong),2600,'backoff');
@@ -3054,35 +3054,7 @@ function roboThrow(ms){
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
 /* ---- build marker ---- */
 
-/* v51: كل الأرقام الهندية في الواجهة */
-(function(){
-  var D={'0':'\u0660','1':'\u0661','2':'\u0662','3':'\u0663','4':'\u0664','5':'\u0665','6':'\u0666','7':'\u0667','8':'\u0668','9':'\u0669'};
-  var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,OPTION:1,NOSCRIPT:1};
-  function conv(txt){ return /[0-9]/.test(txt) ? txt.replace(/[0-9]/g,function(c){return D[c];}) : txt; }
-  function walk(node){
-    if(!node) return;
-    if(node.nodeType===3){ var v=conv(node.nodeValue); if(v!==node.nodeValue) node.nodeValue=v; return; }
-    if(node.nodeType!==1) return;
-    if(SKIP[node.tagName]) return;
-    for(var c=node.firstChild;c;c=c.nextSibling) walk(c);
-  }
-  function boot(){
-    try{ walk(document.body); }catch(e){}
-    try{
-      var mo=new MutationObserver(function(muts){
-        for(var i=0;i<muts.length;i++){
-          var m=muts[i];
-          if(m.type==='characterData'){ var v=conv(m.target.nodeValue||''); if(v!==m.target.nodeValue) m.target.nodeValue=v; }
-          else { for(var j=0;j<m.addedNodes.length;j++) walk(m.addedNodes[j]); }
-        }
-      });
-      mo.observe(document.body,{subtree:true,childList:true,characterData:true});
-    }catch(e){}
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
-})();
-
-window.BUILD='v51';
+window.BUILD='v52';
 window.__S=()=>S; window.__flow=()=>FLOW;
 try{ console.log('%cABQARIYAT BUILD '+window.BUILD,'color:#0a84ff;font-weight:700'); }catch(e){}
 document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
