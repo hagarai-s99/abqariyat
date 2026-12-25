@@ -3125,7 +3125,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v57';
+window.BUILD='v58';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -3235,7 +3235,8 @@ $('#againBtn').onclick=()=>{ S.started=false; S.stage=0; S.qi=0; S.scores=[]; S.
 </script>
 <style>
 /* ---------- v54: هدية كارت المساعدة ---------- */
-#giftWrap{position:fixed;inset:0;z-index:9500;display:none;place-items:center;padding:16px;
+/* v58: الغطا تحت روبو (8900) عشان روبو يفضل مضوي فوقه، والكارت اترفع لفوق عشان ما يغطّيهوش */
+#giftWrap{position:fixed;inset:0;z-index:8900;display:none;place-items:center;padding:16px 16px 118px;overflow-y:auto;
   background:rgba(6,4,12,.74);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 #giftWrap.on{display:grid}
 .giftCard{width:min(92vw,340px);border-radius:24px;padding:16px 14px 14px;text-align:center;
