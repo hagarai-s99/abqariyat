@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><script>/* v64: ?v=63 يروح على نسخة v63 المحفوظة، و?v=62 على نسخة v62 */try{var _q=location.search;if(/[?&]v=63(&|$)/.test(_q)){location.replace('index-v63.html');}else if(/[?&]v=62(&|$)/.test(_q)){location.replace('index-v62.html');}}catch(e){}</script>
+<head><script>/* v65: ?v=64 و?v=63 و?v=62 على نسخهم المحفوظة */try{var _q=location.search;if(/[?&]v=64(&|$)/.test(_q)){location.replace('index-v64.html');}else if(/[?&]v=63(&|$)/.test(_q)){location.replace('index-v63.html');}else if(/[?&]v=62(&|$)/.test(_q)){location.replace('index-v62.html');}}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0714">
@@ -509,6 +509,13 @@ select.sel option{background:#171022;color:#fff}
 
 /* ================= سطح المكتب أولاً ================= */
 @media (min-width:900px){
+  /* v65lap3: على اللابتوب الصفحة نفسها مفيش سكرول — الإعداد بيتحرك جوّه الإطار */
+  #scr-setup{max-height:calc(100dvh - 168px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:0 !important;scrollbar-width:thin}
+  body.onsetup .wrap{height:100dvh;max-height:100dvh;overflow:hidden}
+  #scr-setup > .card:nth-of-type(4){max-height:none;overflow:visible}
+  #scr-setup .tnameRow{margin-bottom:6px}
+  #scr-setup .tnameRow textarea{min-height:34px}
+  #scr-setup .tnameRow input{padding:6px 8px}
   .wrap{max-width:1320px;padding:18px 28px 22px}
   .top{margin:0 0 14px}
   .brand b{font-size:17px}
@@ -3015,8 +3022,13 @@ function endGame(){
     try{
       const wi = tie?champs[0].i:rows[0].i;
       const cc = COLORS[wi%COLORS.length];
-      const wn = tie ? champs.map(r=>teamName(r.i)).join(' و ') : teamName(wi);
-      playCelebrationVideo(wi, 'مبروك <b style="color:'+cc.a+'">'+wn+'</b>!');
+      const plain=i=>((S.teamNames&&S.teamNames[i])?String(S.teamNames[i]).slice(0,40):(COLORS[i%COLORS.length].n||''));
+      const wn = tie ? champs.map(r=>plain(r.i)).join(' و ') : plain(wi);
+      /* v66: التعادل ما بقاش ياخد لون أول فريق — لون محايد + شريحة لكل فريق على المنصة */
+      const _byRank={};
+      rows.forEach(r=>{ const k=r.rank; (_byRank[k]=_byRank[k]||[]).push({i:r.i, a:COLORS[r.i%COLORS.length].a, b:COLORS[r.i%COLORS.length].b, name:plain(r.i)}); });
+      const _podium=[1,2,3,4].filter(k=>_byRank[k]&&_byRank[k].length).map(k=>({rank:k, teams:_byRank[k]}));
+      playCelebrationVideo(wi, 'مبروك <b style="color:'+(tie?'#e4e8ef':cc.a)+'">'+wn+'</b>!', wn, tie?'#e4e8ef':cc.a, tie?'#9aa3b2':cc.b, _podium);
     }catch(e){}
     jumpRobo();
     /* v63: روبو بنفسه بيقول النتيجة — تعادل أو فايز */
@@ -3158,9 +3170,116 @@ function roboCenter(ms){
 /* الفيديو بيتحمّل بس في آخر اللعبة، ونسخة الفريق الفايز بس. لو مش موجود، الحركة القديمة تفضل زي ما هي. */
 function celebVideoSrc(idx){
   /* فيديو موجود للألوان الأربعة الأولى بس؛ أي لون تاني يكمّل بالحركة القديمة فوراً */
-  return idx < 4 ? 'celebration-' + idx + '.mp4' : null;
+  return idx < 4 ? 'celebration-land-' + idx + '.mp4' : null;
 }
-function playCelebrationVideo(winIdx, titleHTML){
+/* v66: منصة جوائز 3D. podium=[{rank, teams:[{a,b,name}]}] — فريق لكل شريحة، والمتعادلين بيتقاسموا نفس الدرجة.
+   variant='3' أو '4' (الرابع قدام وأوطى). كأس على درجة المركز الأول. */
+function celebPodium(st, podium, variant, _rgba, mkName, neutralA){
+  const GY=700, DX=-26, DY=-20;
+  /* v67: الدرجتين الجانبيتين أضيق شوية (155→130) والمركز التالت اتزحزح شمال 8px
+     عشان هامش الفريم يبقى 40px+ من غير ما المركز الأول أو الكأس يصغروا */
+  const LAY={1:{cx:991,w:210,h:190},2:{cx:799,w:127,h:135},3:{cx:1172,w:127,h:100},4:{cx:991,w:150,h:44}};
+  const use=[1,2,3].concat(variant==='4'?[4]:[]);
+  const blocks=[];
+  use.forEach(function(rk){
+    const place=(podium||[]).filter(function(p){ return p.rank===rk; })[0];
+    if(!place || !place.teams.length) return;
+    let L=LAY[rk], teams=place.teams;
+    if(rk===2||rk===3){
+      const first=(podium||[]).filter(function(p){return p.rank===1;})[0];
+      const nn=first&&first.teams?first.teams.length:1;
+      const gr=(nn>1)?Math.min(20,10*(nn-1)):0;
+      if(gr) L={cx:LAY[rk].cx+(rk===2?-gr*0.3:gr*0.3), w:LAY[rk].w, h:LAY[rk].h};
+    }
+    if(rk===1 && teams.length>1){ const grow=Math.min(20,10*(teams.length-1)); L={cx:LAY[1].cx, w:LAY[1].w+grow, h:LAY[1].h}; }
+
+    const bottom = rk===4 ? GY+12 : GY;
+    const pod=document.createElement('div'); pod.className='podiumStep';
+    const topEl=document.createElement('div'); topEl.className='podTop';
+    const sideEl=document.createElement('div'); sideEl.className='podSide';
+    const face=document.createElement('div'); face.className='podFront';
+    const segs=document.createElement('div'); segs.className='podSegs';
+    const cups=[];
+    teams.forEach(function(tm,k){
+      const seg=document.createElement('div'); seg.className='podSeg';
+      seg.style.flex='0 0 '+(100/teams.length)+'%';
+      seg.style.height='100%';
+      seg.style.background='linear-gradient(180deg,'+_rgba(tm.a,.30)+','+_rgba(tm.a,.08)+' 62%,rgba(0,0,0,.18)),'
+        +'linear-gradient(180deg,rgba(34,27,54,.97) 0%,rgba(16,12,26,.98) 52%,rgba(8,6,14,1) 100%)';
+      if(k) seg.style.boxShadow='inset 1px 0 0 rgba(0,0,0,.55)';
+      const edge=document.createElement('div'); edge.className='segEdge';
+      edge.style.background=tm.a; edge.style.opacity='.62';
+      edge.style.boxShadow='0 0 16px '+_rgba(tm.a,.5);
+      seg.appendChild(edge);
+      const nmEl=mkName(tm.a, tm.name);
+      nmEl.dataset.baseFs=String(Math.round(Math.min(34, Math.max(11, (L.w/teams.length)*0.28))));
+      seg.appendChild(nmEl);
+      segs.appendChild(seg);
+      if(rk===1){
+        const cup=document.createElement('img'); cup.className='celebCup'; cup.alt='';
+        cup.src='cup.webp';
+        cup.onerror=function(){ try{cup.remove();}catch(e){} };
+        st.appendChild(cup); cups.push(cup);
+      }
+    });
+    face.appendChild(segs);
+    pod.appendChild(topEl); pod.appendChild(sideEl); pod.appendChild(face);
+    const cont=document.createElement('div'); cont.className='podContact';
+    st.appendChild(cont); st.appendChild(pod);
+    blocks.push({rk:rk, L:L, bottom:bottom, pod:pod, topEl:topEl, sideEl:sideEl, segs:segs, cups:cups, cont:cont, n:teams.length});
+  });
+  function layout(sr){
+    const k=(sr.height||720)/720, kx=(sr.width||1280)/1280;
+    const dw=Math.abs(DX)*kx, dh=Math.abs(DY)*k;
+    blocks.forEach(function(b){
+      const Wp=b.L.w*kx, Hp=b.L.h*k, L=(b.L.cx-b.L.w/2)*kx, T=(b.bottom-b.L.h)*k;
+      b.pod.style.left=L+'px'; b.pod.style.top=T+'px';
+      b.pod.style.width=Wp+'px'; b.pod.style.height=Hp+'px';
+      b.pod.style.zIndex = String(20-b.rk);   /* الأعلى يرسم فوق الأقصر */
+      b.topEl.style.left=(-dw)+'px'; b.topEl.style.top=(-dh)+'px';
+      b.topEl.style.width=(Wp+dw)+'px'; b.topEl.style.height=dh+'px';   /* العرض + العمق عشان القطع ميقصّش الركن اليمين */
+      b.topEl.style.clipPath='polygon(0px 0px,'+Wp+'px 0px,'+(Wp+dw)+'px '+dh+'px,'+dw+'px '+dh+'px)';
+      b.topEl.style.background='linear-gradient(180deg,rgba(255,255,255,.04) 0%,rgba(255,255,255,.10) 55%,rgba(255,255,255,.22) 100%),'
+        +'linear-gradient(180deg,'+_rgba(neutralA,.12)+','+_rgba(neutralA,.34)+'),'
+        +'linear-gradient(180deg,rgba(26,20,38,.98),rgba(18,13,28,.98))';
+      b.sideEl.style.left=(-dw)+'px'; b.sideEl.style.top=(-dh)+'px';
+      b.sideEl.style.width=dw+'px'; b.sideEl.style.height=Hp+'px';
+      b.sideEl.style.clipPath='polygon('+dw+'px '+dh+'px,0px 0px,0px '+(Hp-dh)+'px,'+dw+'px '+Hp+'px)';
+      b.cont.style.left=(L-30*kx)+'px'; b.cont.style.top=(b.bottom*k-12*k)+'px';
+      b.cont.style.width=((Wp)+60*kx)+'px'; b.cont.style.height=(40*k)+'px';
+      b.cont.style.zIndex=String(19-b.rk);
+      const baseY=(b.bottom-b.L.h+DY*0.5)*k;
+      const colW=b.L.w/Math.max(1,b.n);
+      b.cups.forEach(function(cup,k){
+        const cx=(b.L.cx-b.L.w/2+colW*(k+0.5))*kx-dw/2;   /* نص سطح الدرجة (السطح متزحزح شمال بالعمق) */
+        const cw=Math.min(colW*(b.n>1?0.86:0.68), 160)*kx;   /* التعادل: كأس لكل فريق أكبر شوية */
+        const ch=Math.round(cw*720/477);
+        /* v67: الكأس في نص السطح بالحساب مش بـ translateX (الأنيميشن بيمسح الترانسفورم) */
+        cup.style.left=(cx-cw/2)+'px'; cup.style.top='auto'; cup.style.width=cw+'px'; cup.style.height=ch+'px';
+        cup.style.bottom=((sr.height||720)-baseY)+'px';
+        cup.style.zIndex='30';
+      });
+    });
+  }
+  function fit(){
+    blocks.forEach(function(b){
+      b.segs.querySelectorAll('.celebName').forEach(function(el){
+        const seg=el.parentElement, nm=el.querySelector('.nm');
+        const sw=seg.getBoundingClientRect().width;
+        const cs=getComputedStyle(el);
+        const avail=sw-24;
+        const tw=function(){ return nm?Math.max(nm.getBoundingClientRect().width, nm.scrollWidth):el.scrollWidth; };
+        let fs=parseFloat(el.dataset.baseFs||20)||20, g=0;
+        el.style.fontSize=fs.toFixed(2)+'px';
+        while(tw()>avail && fs>10 && g++<160){ fs*=0.96; el.style.fontSize=fs.toFixed(2)+'px'; }
+        while(tw()>avail && fs>6 && g++<420){ fs*=0.94; el.style.fontSize=fs.toFixed(2)+'px'; }
+      });
+    });
+  }
+  layout(st.getBoundingClientRect());
+  return {layout:layout, fit:fit, blocks:blocks};
+}
+function playCelebrationVideo(winIdx, titleHTML, nameText, colA, colB, podium, variant){
   try{
     if(!window.HTMLVideoElement) return;
     const _src=celebVideoSrc(winIdx); if(!_src) return;
@@ -3170,16 +3289,41 @@ function playCelebrationVideo(winIdx, titleHTML){
     v.id='celebVideo'; v.muted=true; v.defaultMuted=true; v.playsInline=true;
     v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
     v.preload='auto'; v.src=_src;
-    const tt=document.createElement('div'); tt.className='celebTitle'; tt.innerHTML=titleHTML||'';
-    const cup=document.createElement('img'); cup.className='celebCup'; cup.alt='';
-    cup.src='cup.webp'; cup.onerror=function(){ try{cup.remove();}catch(e){} };
-    wrap.appendChild(v); wrap.appendChild(cup); wrap.appendChild(tt);
+    let plate=null;
+    const _hx=h=>{ h=String(h||'').replace('#',''); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; return h; };
+    const _rgba=(h,al)=>{ const x=parseInt(_hx(h),16); return isNaN(x)?('rgba(255,209,102,'+al+')'):('rgba('+((x>>16)&255)+','+((x>>8)&255)+','+(x&255)+','+al+')'); };
+    const NEUTRAL_A='#e4e8ef', NEUTRAL_B='#9aa3b2';
+    const _pod=(podium&&podium.length)?podium:[{rank:1, teams:[{i:winIdx, a:(colA||'#ffd166'), b:(colB||colA||'#ffd166'), name:(nameText||'')}]}];
+    const isTie=!!(_pod[0] && _pod[0].teams && _pod[0].teams.length>1);
+    const _variant=(variant||window.CELEB_STEPS||'4')==='3' ? '3' : '4';
+    /* v66: التعادل ليه لوحة محايدة (كونفيتي فضّي على خلفية غامقة، روبو ملوّن) — مفيش فيديو بلون فريق */
+    if(isTie){ plate=document.createElement('img'); plate.id='celebPlate'; plate.alt=''; plate.src='celebration-neutral.webp';
+      plate.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;z-index:0'; }
+    const mkName=function(a,text){
+      const el=document.createElement('div'); el.className='celebName';
+      el.innerHTML='<i class="bloom" style="background:radial-gradient(ellipse at center,'+_rgba(a,.40)+','+_rgba(a,.14)+' 46%,transparent 72%)"></i>'
+        +'<i class="rim" style="border:1px solid '+_rgba(a,.55)+';box-shadow:0 0 14px '+_rgba(a,.35)+', inset 0 0 10px '+_rgba(a,.16)+'"></i>'
+        +'<span class="nm" style="color:#fff7ee;text-shadow:0 0 2px #fff, 0 0 10px '+_rgba(a,.95)+', 0 0 24px '+_rgba(a,.85)+', 0 0 48px '+_rgba(a,.65)+', 0 0 90px '+_rgba(a,.45)+'">'+((text||'').replace(/[<>&]/g,''))+'</span>';
+      return el;
+    };
+    const st=document.createElement('div'); st.className='celebStage';
+    if(plate){ st.appendChild(plate); } else { st.appendChild(v); }
+    wrap.appendChild(st);
+    const step=celebPodium(st, _pod, _variant, _rgba, mkName, isTie?NEUTRAL_A:(colA||'#ffd166'));
+    const refit=function(){
+      const sr=st.getBoundingClientRect();
+      step.layout(sr); step.fit();
+    };
+    try{ refit(); window.addEventListener('resize',refit); setTimeout(refit,60); setTimeout(refit,420);
+      if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ try{ refit(); }catch(e){} });
+    }catch(e){}
     document.body.appendChild(wrap);
     let shown=false, finished=false;
     const show=()=>{
       if(shown||finished) return; shown=true;
       wrap.style.opacity='1'; wrap.classList.add('on');
       const b=document.getElementById('againBtn'); if(b) b.style.visibility='hidden';
+      try{ refit(); }catch(e){}
       try{ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
     };
     const finish=()=>{
@@ -3190,18 +3334,19 @@ function playCelebrationVideo(winIdx, titleHTML){
         const b=document.getElementById('againBtn'); if(b) b.style.visibility='';
       },300);
     };
+    if(plate){ setTimeout(show,60); setTimeout(finish,6500); }
     v.addEventListener('canplay', show, {once:true});
     v.addEventListener('ended', finish, {once:true});
     v.addEventListener('error', ()=>{ if(!shown){ try{wrap.remove();}catch(e){} } else { finish(); } });
-    /* لو الفيديو ما وصلش في 2.5 ثانية: نسيبه ونكمّل بالحركة القديمة */
-    setTimeout(()=>{ if(!shown){ try{wrap.remove();}catch(e){} } }, 2500);
-    setTimeout(finish, 14000);   /* أمان: ما يعلّقش الشاشة */
+    if(!plate) setTimeout(()=>{ if(!shown){ try{wrap.remove();}catch(e){} } }, 2500);
+    setTimeout(finish, 14000);
     try{ v.load(); }catch(e){}
   }catch(e){}
 }
 /* احتفال آخر اللعبة: روبو بالزمّارة + الكأس + كونفيتي وألعاب نارية بلون الفريق */
 function playParty(winIdx, tie, champIdxs){
-  const c=COLORS[winIdx%COLORS.length];
+  /* v66: التعادل محايد — كونفيتي وألعاب نارية فضّية بدل لون أول فريق */
+  const c = tie ? {a:'#e4e8ef', b:'#9aa3b2', n:'تعادل'} : COLORS[winIdx%COLORS.length];
   const nm=(S.teamNames&&S.teamNames[winIdx])?String(S.teamNames[winIdx]).slice(0,14):c.n;
   const names = tie ? champIdxs.map(i=>((S.teamNames&&S.teamNames[i])?String(S.teamNames[i]).slice(0,14):COLORS[i%COLORS.length].n)).join(' و') : nm;
   const src=(document.querySelector('#roboBox .roboImg')||{}).src||'';
@@ -3351,7 +3496,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v64';
+window.BUILD='v66';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -3471,7 +3616,7 @@ $('#againBtn').onclick=()=>{ S.started=false; S.stage=0; S.qi=0; S.scores=[]; S.
 <style>
 /* ---------- v54: هدية كارت المساعدة ---------- */
 /* v58: الغطا تحت روبو (8900) عشان روبو يفضل مضوي فوقه، والكارت اترفع لفوق عشان ما يغطّيهوش */
-#giftWrap{position:fixed;inset:0;z-index:8900;display:none;place-items:center;padding:16px 16px 118px;overflow-y:auto;
+#giftWrap{position:fixed;inset:0;z-index:8900;display:none;place-items:center;align-content:safe center;padding:16px 16px 118px;overflow-y:auto;
   background:rgba(6,4,12,.74);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 #giftWrap.on{display:grid}
 .giftCard{width:min(92vw,340px);border-radius:24px;padding:16px 14px 14px;text-align:center;
@@ -3581,24 +3726,49 @@ body.onintro .roboLayer{top:96px !important;bottom:auto !important;left:18px !im
 /* v63: لما صورة روبو تتحمل، نشيل نسخة SVG اللي وراها (كانت بتطلع كأنها صندوق أزرق ورا روبو) */
 #roboBox.photo .roboSVG{display:none !important}
 /* v64: فيديو الاحتفال في آخر اللعبة */
-#celebVid{position:fixed;inset:0;z-index:99999;background:#06040d;opacity:0;transition:opacity .26s ease;
-  display:flex;align-items:center;justify-content:center;overflow:hidden}
-#celebVid video{width:100%;height:100%;object-fit:cover;display:block;background:#06040d}
-#celebVid .celebTitle{position:absolute;left:0;right:0;bottom:5.5%;text-align:center;z-index:2;
-  font-weight:900;font-size:clamp(24px,7.6vw,42px);color:#fff;line-height:1.25;text-shadow:0 3px 0 rgba(0,0,0,.45),0 0 26px rgba(0,0,0,.7),0 2px 10px rgba(0,0,0,.9);
-  text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 26px rgba(255,255,255,.35);pointer-events:none}
-#celebVid .celebTitle b{font-weight:900}
+#celebVid{position:fixed;inset:0;z-index:99999;background:#07050e;opacity:0;transition:opacity .26s ease;
+  display:flex;align-items:center;justify-content:center}
+#celebVid .celebStage{position:relative;width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16));
+  overflow:hidden;background:#07050e;box-shadow:0 0 90px rgba(0,0,0,.85)}
+#celebVid video{width:100%;height:100%;object-fit:fill;display:block;background:#07050e}
+#celebVid .celebName{position:absolute;left:50%;bottom:3.6%;transform:translate(-50%,14px) scale(.96);
+  z-index:2;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  padding:.36em 1.25em;background:none;border:0;
+  font-weight:900;font-size:clamp(26px,3.3vw,58px);line-height:1.18;opacity:0;
+  transition:opacity .5s ease .95s, transform .65s cubic-bezier(.2,1.25,.32,1) .95s}
+#celebVid .celebName .bloom{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:118%;height:230%;border-radius:50%;pointer-events:none;filter:blur(22px);z-index:0}
+#celebVid .celebName .rim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:102%;height:158%;border-radius:999px;pointer-events:none;z-index:1}
+#celebVid .celebName .nm{position:relative;z-index:2;font-weight:900}
+#celebVid.on .celebName{opacity:1;transform:translate(-50%,0) scale(1)}
 #celebVid.on{opacity:1}
-#celebVid .celebCup{position:absolute;left:50%;top:46.1%;height:37.3%;width:auto;opacity:0;
-  filter:drop-shadow(0 16px 26px rgba(0,0,0,.55));pointer-events:none;will-change:transform}
+
+/* v66: منصة 3D للاحتفال — كتلة بوش علوي مضاء ووش أمامي بالاسم ووش جانبي غامق */
+#celebVid .podiumStep{position:absolute;display:block}
+#celebVid .podiumStep .podTop{position:absolute;pointer-events:none}
+#celebVid .podiumStep .podSide{position:absolute;pointer-events:none;
+  background:linear-gradient(180deg,rgba(14,10,24,.98),rgba(5,4,10,.99))}
+#celebVid .podiumStep .podFront{position:absolute;inset:0;border-radius:3px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.45),0 20px 44px rgba(0,0,0,.55)}
+#celebVid .podiumStep .podSegs{position:absolute;inset:0;display:flex;z-index:2}
+#celebVid .podiumStep .podSeg{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#celebVid .podiumStep .podSeg .segEdge{position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none}
+#celebVid .celebPlate{width:100%;height:100%;object-fit:fill;display:block;background:#07050e}
+#celebVid .podiumStep .celebName{position:static;left:auto;top:auto;bottom:auto;transform:none;
+  opacity:0;padding:.1em .2em;max-width:none;flex:0 0 auto;overflow:visible;transition:opacity .5s ease .95s}
+#celebVid .podiumStep .podSeg{padding:0 6px}
+#celebVid.on .podiumStep .celebName{opacity:1;transform:none}
+#celebVid .podiumStep .celebName .bloom{width:140%;height:320%;filter:blur(16px)}
+#celebVid .podiumStep .celebName .rim{width:104%;height:190%}
+#celebVid .podiumStep .celebCup{position:absolute;top:auto;transform:translateX(-50%);animation:none;opacity:1}
+#celebVid .podContact{position:absolute;pointer-events:none;border-radius:50%;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.74),rgba(0,0,0,.36) 48%,rgba(0,0,0,0) 78%);filter:blur(9px)}
+#celebVid .celebCup{position:absolute;left:62.5%;top:32.5%;height:50%;width:auto;
+  transform:translateX(-50%) translateY(26px) scale(.86);opacity:0;
+  filter:drop-shadow(0 16px 26px rgba(0,0,0,.55))}
 #celebVid.on .celebCup{animation:cupIn .95s cubic-bezier(.2,1.3,.4,1) .55s both}
-@keyframes cupIn{
-  0%{opacity:0;transform:translate(-50%,190px) scale(.55)}
-  60%{opacity:1}
-  100%{opacity:1;transform:translate(-50%,0) scale(1)}
-}
-#celebVid .celebTitle{opacity:0;transition:opacity .45s ease .95s}
-#celebVid.on .celebTitle{opacity:1}
+
 
 </style>
 
