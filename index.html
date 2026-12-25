@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><script>/* v64: ?v=63 يروح على نسخة v63 المحفوظة، و?v=62 على نسخة v62 */try{var _q=location.search;if(/[?&]v=63(&|$)/.test(_q)){location.replace('index-v63.html');}else if(/[?&]v=62(&|$)/.test(_q)){location.replace('index-v62.html');}}catch(e){}</script>
+<head><script>/* v65: ?v=64 و?v=63 و?v=62 على نسخهم المحفوظة */try{var _q=location.search;if(/[?&]v=64(&|$)/.test(_q)){location.replace('index-v64.html');}else if(/[?&]v=63(&|$)/.test(_q)){location.replace('index-v63.html');}else if(/[?&]v=62(&|$)/.test(_q)){location.replace('index-v62.html');}}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0714">
@@ -509,6 +509,13 @@ select.sel option{background:#171022;color:#fff}
 
 /* ================= سطح المكتب أولاً ================= */
 @media (min-width:900px){
+  /* v65lap3: على اللابتوب الصفحة نفسها مفيش سكرول — الإعداد بيتحرك جوّه الإطار */
+  #scr-setup{max-height:calc(100dvh - 168px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:0 !important;scrollbar-width:thin}
+  body.onsetup .wrap{height:100dvh;max-height:100dvh;overflow:hidden}
+  #scr-setup > .card:nth-of-type(4){max-height:none;overflow:visible}
+  #scr-setup .tnameRow{margin-bottom:6px}
+  #scr-setup .tnameRow textarea{min-height:34px}
+  #scr-setup .tnameRow input{padding:6px 8px}
   .wrap{max-width:1320px;padding:18px 28px 22px}
   .top{margin:0 0 14px}
   .brand b{font-size:17px}
@@ -3015,8 +3022,9 @@ function endGame(){
     try{
       const wi = tie?champs[0].i:rows[0].i;
       const cc = COLORS[wi%COLORS.length];
-      const wn = tie ? champs.map(r=>teamName(r.i)).join(' و ') : teamName(wi);
-      playCelebrationVideo(wi, 'مبروك <b style="color:'+cc.a+'">'+wn+'</b>!');
+      const plain=i=>((S.teamNames&&S.teamNames[i])?String(S.teamNames[i]).slice(0,40):(COLORS[i%COLORS.length].n||''));
+      const wn = tie ? champs.map(r=>plain(r.i)).join(' و ') : plain(wi);
+      playCelebrationVideo(wi, 'مبروك <b style="color:'+cc.a+'">'+wn+'</b>!', wn, cc.a, cc.b);
     }catch(e){}
     jumpRobo();
     /* v63: روبو بنفسه بيقول النتيجة — تعادل أو فايز */
@@ -3158,9 +3166,9 @@ function roboCenter(ms){
 /* الفيديو بيتحمّل بس في آخر اللعبة، ونسخة الفريق الفايز بس. لو مش موجود، الحركة القديمة تفضل زي ما هي. */
 function celebVideoSrc(idx){
   /* فيديو موجود للألوان الأربعة الأولى بس؛ أي لون تاني يكمّل بالحركة القديمة فوراً */
-  return idx < 4 ? 'celebration-' + idx + '.mp4' : null;
+  return idx < 4 ? 'celebration-land-' + idx + '.mp4' : null;
 }
-function playCelebrationVideo(winIdx, titleHTML){
+function playCelebrationVideo(winIdx, titleHTML, nameText, colA, colB){
   try{
     if(!window.HTMLVideoElement) return;
     const _src=celebVideoSrc(winIdx); if(!_src) return;
@@ -3170,10 +3178,38 @@ function playCelebrationVideo(winIdx, titleHTML){
     v.id='celebVideo'; v.muted=true; v.defaultMuted=true; v.playsInline=true;
     v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
     v.preload='auto'; v.src=_src;
-    const tt=document.createElement('div'); tt.className='celebTitle'; tt.innerHTML=titleHTML||'';
+    const tt=document.createElement('div'); tt.className='celebName';
+    const _hx=h=>{ h=String(h||'').replace('#',''); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; return h; };
+    const _rgba=(h,al)=>{ const x=parseInt(_hx(h),16); return isNaN(x)?('rgba(255,209,102,'+al+')'):('rgba('+((x>>16)&255)+','+((x>>8)&255)+','+(x&255)+','+al+')'); };
+    const _lift=(h,k)=>{ const x=parseInt(_hx(h),16); if(isNaN(x)) return h;
+      const r=(x>>16)&255,g=(x>>8)&255,b=x&255;
+      const m=v=>Math.round(v+(255-v)*k);
+      return 'rgb('+m(r)+','+m(g)+','+m(b)+')'; };
+    const _a=colA||'#ffd166', _b=colB||_a;
+    tt.innerHTML='<i class="bloom" style="background:radial-gradient(ellipse at center,'+_rgba(_a,.40)+','+_rgba(_a,.14)+' 46%,transparent 72%)"></i>'
+      +'<i class="rim" style="border:1px solid '+_rgba(_a,.55)+';box-shadow:0 0 14px '+_rgba(_a,.35)+', inset 0 0 10px '+_rgba(_a,.16)+'"></i>'
+      +'<span class="nm" style="color:#fff7ee;text-shadow:0 0 2px #fff, 0 0 10px '+_rgba(_a,.95)+', 0 0 24px '+_rgba(_a,.85)+', 0 0 48px '+_rgba(_a,.65)+', 0 0 90px '+_rgba(_a,.45)+'">'+((nameText||'').replace(/[<>&]/g,''))+'</span>';
     const cup=document.createElement('img'); cup.className='celebCup'; cup.alt='';
     cup.src='cup.webp'; cup.onerror=function(){ try{cup.remove();}catch(e){} };
-    wrap.appendChild(v); wrap.appendChild(cup); wrap.appendChild(tt);
+    const st=document.createElement('div'); st.className='celebStage';
+    st.appendChild(v); st.appendChild(cup); st.appendChild(tt);
+    wrap.appendChild(st);
+    /* v65: الاسم يتظبط جوّه الإطار — نصغّر الخط لحد ما يدخل بهامش 24px على الأقل من كل ناحية */
+    try{
+      const fitName=()=>{
+        const sw=st.getBoundingClientRect().width || 1280;
+        const clear=Math.max(24, Math.round(sw*0.03));
+        const maxW=sw - clear*2;
+        let fs=parseFloat(getComputedStyle(tt).fontSize)||42, guard=0;
+        tt.style.maxWidth=maxW+'px';
+        while(tt.getBoundingClientRect().width>maxW && fs>14 && guard++<60){
+          fs=fs*0.95; tt.style.fontSize=fs.toFixed(2)+'px';
+        }
+      };
+      fitName();
+      window.addEventListener('resize',fitName);
+      setTimeout(fitName,60);
+    }catch(e){}
     document.body.appendChild(wrap);
     let shown=false, finished=false;
     const show=()=>{
@@ -3351,7 +3387,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v64';
+window.BUILD='v65';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -3471,7 +3507,7 @@ $('#againBtn').onclick=()=>{ S.started=false; S.stage=0; S.qi=0; S.scores=[]; S.
 <style>
 /* ---------- v54: هدية كارت المساعدة ---------- */
 /* v58: الغطا تحت روبو (8900) عشان روبو يفضل مضوي فوقه، والكارت اترفع لفوق عشان ما يغطّيهوش */
-#giftWrap{position:fixed;inset:0;z-index:8900;display:none;place-items:center;padding:16px 16px 118px;overflow-y:auto;
+#giftWrap{position:fixed;inset:0;z-index:8900;display:none;place-items:center;align-content:safe center;padding:16px 16px 118px;overflow-y:auto;
   background:rgba(6,4,12,.74);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 #giftWrap.on{display:grid}
 .giftCard{width:min(92vw,340px);border-radius:24px;padding:16px 14px 14px;text-align:center;
@@ -3581,24 +3617,28 @@ body.onintro .roboLayer{top:96px !important;bottom:auto !important;left:18px !im
 /* v63: لما صورة روبو تتحمل، نشيل نسخة SVG اللي وراها (كانت بتطلع كأنها صندوق أزرق ورا روبو) */
 #roboBox.photo .roboSVG{display:none !important}
 /* v64: فيديو الاحتفال في آخر اللعبة */
-#celebVid{position:fixed;inset:0;z-index:99999;background:#06040d;opacity:0;transition:opacity .26s ease;
-  display:flex;align-items:center;justify-content:center;overflow:hidden}
-#celebVid video{width:100%;height:100%;object-fit:cover;display:block;background:#06040d}
-#celebVid .celebTitle{position:absolute;left:0;right:0;bottom:5.5%;text-align:center;z-index:2;
-  font-weight:900;font-size:clamp(24px,7.6vw,42px);color:#fff;line-height:1.25;text-shadow:0 3px 0 rgba(0,0,0,.45),0 0 26px rgba(0,0,0,.7),0 2px 10px rgba(0,0,0,.9);
-  text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 26px rgba(255,255,255,.35);pointer-events:none}
-#celebVid .celebTitle b{font-weight:900}
+#celebVid{position:fixed;inset:0;z-index:99999;background:#07050e;opacity:0;transition:opacity .26s ease;
+  display:flex;align-items:center;justify-content:center}
+#celebVid .celebStage{position:relative;width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16));
+  overflow:hidden;background:#07050e;box-shadow:0 0 90px rgba(0,0,0,.85)}
+#celebVid video{width:100%;height:100%;object-fit:fill;display:block;background:#07050e}
+#celebVid .celebName{position:absolute;left:50%;bottom:3.6%;transform:translate(-50%,14px) scale(.96);
+  z-index:2;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  padding:.36em 1.25em;background:none;border:0;
+  font-weight:900;font-size:clamp(26px,3.3vw,58px);line-height:1.18;opacity:0;
+  transition:opacity .5s ease .95s, transform .65s cubic-bezier(.2,1.25,.32,1) .95s}
+#celebVid .celebName .bloom{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:118%;height:230%;border-radius:50%;pointer-events:none;filter:blur(22px);z-index:0}
+#celebVid .celebName .rim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:102%;height:158%;border-radius:999px;pointer-events:none;z-index:1}
+#celebVid .celebName .nm{position:relative;z-index:2;font-weight:900}
+#celebVid.on .celebName{opacity:1;transform:translate(-50%,0) scale(1)}
 #celebVid.on{opacity:1}
-#celebVid .celebCup{position:absolute;left:50%;top:46.1%;height:37.3%;width:auto;opacity:0;
-  filter:drop-shadow(0 16px 26px rgba(0,0,0,.55));pointer-events:none;will-change:transform}
+#celebVid .celebCup{position:absolute;left:62.5%;top:32.5%;height:50%;width:auto;
+  transform:translateX(-50%) translateY(26px) scale(.86);opacity:0;
+  filter:drop-shadow(0 16px 26px rgba(0,0,0,.55))}
 #celebVid.on .celebCup{animation:cupIn .95s cubic-bezier(.2,1.3,.4,1) .55s both}
-@keyframes cupIn{
-  0%{opacity:0;transform:translate(-50%,190px) scale(.55)}
-  60%{opacity:1}
-  100%{opacity:1;transform:translate(-50%,0) scale(1)}
-}
-#celebVid .celebTitle{opacity:0;transition:opacity .45s ease .95s}
-#celebVid.on .celebTitle{opacity:1}
+
 
 </style>
 
