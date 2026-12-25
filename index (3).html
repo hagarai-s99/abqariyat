@@ -785,6 +785,19 @@ body .roboImg{display:block !important;opacity:1 !important;visibility:visible !
 .roboArt .roboImg{position:relative;z-index:1;display:block}
 body .roboImg{filter:none !important;animation:none !important;transform:none !important}
 body .roboSVG{filter:none !important;animation:none !important}
+/* v60: روبو حيّ — عائم طول الوقت، بوقه بيتكلم، وبيتفاعل. كله على الغلاف مش على الصورة. */
+.roboArt{animation:roboFloat 3.4s ease-in-out infinite}
+@keyframes roboFloat{0%{transform:translateY(0) rotate(-1.8deg)}50%{transform:translateY(-7px) rotate(1.8deg)}100%{transform:translateY(0) rotate(-1.8deg)}}
+#roboBox .roboMouth{position:absolute;left:50%;top:53%;width:26%;height:13%;transform:translate(-50%,-50%) scaleY(.35);
+  border-radius:0 0 45% 45%/0 0 100% 100%;background:#08101c;border:2px solid rgba(103,232,249,.95);
+  box-shadow:0 0 12px rgba(103,232,249,.8),inset 0 0 8px rgba(103,232,249,.5);opacity:0;pointer-events:none;z-index:4}
+#roboBox.talking .roboMouth{opacity:1;animation:mouthTalk .3s ease-in-out infinite alternate}
+@keyframes mouthTalk{from{transform:translate(-50%,-50%) scaleY(.3)}to{transform:translate(-50%,-50%) scaleY(1.3)}}
+#roboBox.happy .roboArt{animation:roboHappy .62s cubic-bezier(.3,1.6,.5,1) 3}
+@keyframes roboHappy{0%{transform:translateY(0) rotate(0)}35%{transform:translateY(-16px) rotate(-7deg) scale(1.06)}70%{transform:translateY(0) rotate(6deg)}100%{transform:translateY(0) rotate(0)}}
+#roboBox.sad .roboArt{animation:roboSad .55s ease-in-out 3}
+@keyframes roboSad{0%{transform:translateX(0) rotate(0)}25%{transform:translateX(-6px) rotate(-5deg)}50%{transform:translateX(6px) rotate(5deg)}75%{transform:translateX(-4px) rotate(-3deg)}100%{transform:translateX(0) rotate(0)}}
+
 
 
 /* v53/54: شارات «بعد 8 أسئلة» ما تتغطاش بروبو (روبو بقى 96px) */
@@ -1615,7 +1628,21 @@ function roboSayTeam(team, ms){
   if(playVoiceFile(TEAM_VOICE[idx])) return;
   if(playVoiceFile(TEAM_VOICE_GENERIC)) return;
 }
+/* v60: ردّة فعل روبو — happy لما يصيب، sad لما يغلط */
+function roboReact(mood){
+  try{
+    const b=document.getElementById('roboBox'); if(!b) return;
+    b.classList.remove('happy','sad');
+    void b.offsetWidth;
+    b.classList.add(mood);
+    clearTimeout(window.__roboReactT);
+    window.__roboReactT=setTimeout(()=>{ try{ b.classList.remove(mood); }catch(e){} }, 2200);
+  }catch(e){}
+}
 function roboSay(text, ms, voiceKey){
+  try{ const _k=String(voiceKey||'');
+    if(/correct|right|pointMine|helperCard|win/i.test(_k)) roboReact('happy');
+    else if(/wrong|backoff|timeout|noAnswer|warn10|din/i.test(_k)) roboReact('sad'); }catch(e){}
   if(!voiceAllowed()) return;
   if(voiceKey && LANG==='ar' && VOICE_TEXT[voiceKey]) text = VOICE_TEXT[voiceKey];
   if(voiceKey) lastVoiceAt=performance.now();
@@ -2980,7 +3007,7 @@ function startMusic(){
 }
 function stopMusic(){ try{ if(musicEl){ musicEl.pause(); musicEl.currentTime=0; } }catch(e){} }
 function musicDuck(on){ try{ if(musicEl) musicEl.volume = on?0.035:0.12; }catch(e){} }
-function jumpRobo(){ const b=$('#roboBox'); if(!b) return; b.classList.add('jump'); setTimeout(()=>b.classList.remove('jump'),2100); }
+function jumpRobo(){ const b=$('#roboBox'); if(!b) return; roboReact('happy'); b.classList.add('jump'); setTimeout(()=>b.classList.remove('jump'),2100); }
 function confLayer(){
   let l=document.getElementById('confLayer');
   if(!l){ l=document.createElement('div'); l.id='confLayer'; document.body.appendChild(l); }
@@ -3111,7 +3138,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v59';
+window.BUILD='v60';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
