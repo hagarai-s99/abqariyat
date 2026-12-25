@@ -2797,20 +2797,22 @@ function renderLuck(){
 /* ---------- النهاية ---------- */
 function endGame(){
   stopTimer(); showScreen('end');
-  const order=S.scores.map((s,i)=>({s,i})).sort((a,b)=>b.s-a.s);
-  const top=order[0];
-  const tie = order.filter(o=>o.s===top.s).length>1;
-  const tops = order.filter(o=>o.s===top.s);
+  /* ترتيب واحد بيغذي العنوان والصفوف مع بعض — مفيش حساب مكرر */
+  const order=S.scores.map((s,i)=>({s,i})).sort((a,b)=>b.s-a.s || a.i-b.i);
+  const rows=order.map(o=>({s:o.s,i:o.i,rank:1+order.filter(x=>x.s>o.s).length}));
+  const champs=rows.filter(r=>r.rank===1);
+  const tie=champs.length>1;
+  const medal=r=>["🥇","🥈","🥉"][r-1] || String(r);
   $('#endWin').innerHTML = tie
-    ? `${t('تعادل!')} ${tops.map(o=>teamName(o.i)).join(' + ')}`
-    : `${t('مبروك')} ${teamName(top.i)} <span style="font-size:22px">🏆</span>`;
-  $('#podium').innerHTML = order.map((o,r)=>{
-    const c=COLORS[o.i%COLORS.length];
-    const isChamp = o.s===top.s;
-    return `<div class="prow ${r===0?'first':''} ${isChamp?'champ':''}" style="${isChamp?'box-shadow:0 0 0 2px '+(COLORS[o.i%COLORS.length].a)+'66, 0 10px 30px -12px '+(COLORS[o.i%COLORS.length].a)+';':''}">
-      <div class="medal">${["🥇","🥈","🥉"][r] || (r+1)}</div>
-      <div style="min-width:44px;display:flex;justify-content:center">${starsHTML(S.stars&&S.stars[o.i]||0,c.a,14)}</div>
-      <div class="nm">${teamName(o.i)}</div><div class="pts">${o.s}</div></div>`;
+    ? `${t('تعادل!')} ${champs.map(r=>teamName(r.i)+' ('+r.s+')').join(' + ')}`
+    : `${t('مبروك')} ${teamName(rows[0].i)} <span style="font-size:22px">🏆</span>`;
+  $('#podium').innerHTML = rows.map(r=>{
+    const c=COLORS[r.i%COLORS.length];
+    const isChamp=r.rank===1;
+    return `<div class="prow ${isChamp?'first':''} ${isChamp?'champ':''}" style="${isChamp?'box-shadow:0 0 0 2px '+(c.a)+'66, 0 10px 30px -12px '+(c.a)+';':''}">
+      <div class="medal">${medal(r.rank)}</div>
+      <div style="min-width:44px;display:flex;justify-content:center">${starsHTML(S.stars&&S.stars[r.i]||0,c.a,14)}</div>
+      <div class="nm">${teamName(r.i)}</div><div class="pts">${r.s}</div></div>`;
   }).join('');
   S.started=false; save();
   if(!S._endAnnounced){
@@ -2859,7 +2861,7 @@ function confetti(n){
 /* ---------- الأحداث ---------- */
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
 /* ---- build marker ---- */
-window.BUILD='v42c';
+window.BUILD='v42d';
 window.__S=()=>S; window.__flow=()=>FLOW;
 try{ console.log('%cABQARIYAT BUILD '+window.BUILD,'color:#0a84ff;font-weight:700'); }catch(e){}
 document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
