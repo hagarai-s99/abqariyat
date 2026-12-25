@@ -254,7 +254,9 @@ body.qopen .roboLayer{display:none}
 .houseCell .n{font-size:11px;opacity:.6;margin-top:2px}
 
 /* ---------- وضع اللعب: الصفحة كلها فرق ---------- */
-body.playing .top{display:none}
+body.playing .top{display:flex;padding:2px 2px 6px}
+body.playing .top .brand{display:none}
+body.playing .top .row{margin-inline-start:auto}
 body.playing .wrap{height:100dvh;display:flex;flex-direction:column;padding:10px 12px 12px}
 body.playing #scr-play{flex:1;display:flex;flex-direction:column;min-height:0}
 body.playing #pickZone{padding:0}
@@ -705,6 +707,71 @@ body:not(.playing) .wrap{padding-bottom:104px}
   padding:2px 10px;border-radius:0 0 11px 11px;box-shadow:0 4px 12px -4px var(--tc);white-space:nowrap}
 .tbox3.gone{opacity:.18}
 body.onsetup #roboBox{display:none !important}
+
+/* ================= v43 ================= */
+#confLayer{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
+#confLayer i{position:absolute;display:block;will-change:transform,opacity}
+#roboBox.throwing{animation:roboThrow .9s cubic-bezier(.3,1.4,.5,1)}
+/* v43 أ: قاعدة المودال — الخلفية تبلور وتبهت ورا الكارت */
+#board,.stagebar,.prog{transition:filter .32s ease,opacity .32s ease}
+body.mblur #board,body.mblur .stagebar,body.mblur .prog{filter:blur(6.5px) saturate(.85) brightness(.6);opacity:.72}
+body.mblur #playTiles .tile{pointer-events:none}
+body.mblur:not(.qopen) #board{flex:0 0 auto;max-height:32dvh;overflow:hidden}
+body.mblur:not(.qopen) #pickZone{margin-top:10px}
+/* v44: شاشة الفايز في نص الشاشة بدل الفراغ الكبير تحت */
+#scr-end{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:calc(100dvh - 110px)}
+#scr-end .card{width:100%;max-width:520px;margin:0 auto}
+/* v44: شريط الإعداد على اللابتوب في النص بدل ما يطلع برة الشاشة */
+@media (min-width:900px){
+  #setupBtns{left:50% !important;right:auto !important;transform:translateX(-50%);
+    width:520px;max-width:92vw}
+}
+.qcard,.pickerPanel,.wheelCard{position:relative;z-index:12}
+/* v43 د: الصناديق متطابقة قبل الفتح */
+.tbox3[data-tn=""]::after{display:none}
+.tbox3[data-tn=""]::before{border-color:rgba(255,255,255,.22);box-shadow:0 0 0 3px rgba(255,255,255,.05) inset,inset 0 0 26px -12px rgba(255,255,255,.5)}
+/* v43 ط٦: روبو مش واقف على البورد/الزرار */
+body.playing .roboLayer{transform:scale(.6);transform-origin:bottom left;left:2px !important;bottom:2px !important;opacity:.9;z-index:5}
+body.playing .roboBubble{font-size:15px;padding:9px 12px;max-width:58vw}
+/* v43 ط١٠: شبكة الصناديق على ٣٩٠px */
+@media (max-width:430px){
+  .pickerPanel{inset:auto 10px 92px 10px !important;max-height:min(46dvh,340px) !important;padding:10px 12px !important}
+  .boxgrid{grid-template-columns:repeat(auto-fit,minmax(84px,1fr)) !important;gap:10px !important}
+  .pickerPanel .pw{width:min(19vh,132px)}
+}
+/* v43 ط١١: الفراغ تحت شاشة الفايز */
+#pickZone .card,#qZone .card{padding-bottom:20px}
+#scr-play .podium{margin-bottom:6px}
+/* v43 ط٢/ط١٠: لوحة الصناديق على اللابتوب ما تتمدّدش */
+.pickerPanel{max-width:600px;margin-inline:auto}
+.pickerPanel .boxgrid{max-width:520px;margin-inline:auto}
+.tbox3{max-width:170px;margin-inline:auto}
+/* v43f: نص الاختيار يفضل ملزوق في المفتاح مهما كان نوعه (أرقام أو حروف) */
+.opt span[data-raw]{flex:1;text-align:right;direction:rtl;unicode-bidi:isolate;font-family:Tahoma,"Segoe UI",Arial,sans-serif;font-size:16.5px}
+body[dir="ltr"] .opt span[data-raw],html[lang="en"] .opt span[data-raw]{text-align:left;direction:ltr}
+/* v43 ط٦: روبو ما يغطيش كارت السؤال */
+body.qopen .roboLayer{transform:scale(.5);transform-origin:bottom left;left:0 !important;bottom:0 !important;z-index:3;opacity:.85}
+body.qopen .roboBubble{display:none}
+@keyframes roboThrow{
+  0%{transform:translateY(0) rotate(0)}
+  25%{transform:translateY(-12px) rotate(-12deg) scale(1.03)}
+  45%{transform:translateY(-4px) rotate(14deg) scale(1.06)}
+  70%{transform:translateY(2px) rotate(6deg)}
+  100%{transform:translateY(0) rotate(0)}
+}
+.trophy{display:inline-block;font-size:26px;animation:trophyGlow 1.6s ease-in-out infinite alternate;
+  filter:drop-shadow(0 0 10px var(--tc)) drop-shadow(0 0 22px var(--tc))}
+@keyframes trophyGlow{
+  from{transform:scale(1);filter:drop-shadow(0 0 6px var(--tc))}
+  to{transform:scale(1.12);filter:drop-shadow(0 0 18px var(--tc)) drop-shadow(0 0 34px var(--tc))}
+}
+.tile .tname3{position:absolute;top:8px;inset-inline-end:8px;max-width:66%;font-size:12.5px;font-weight:800;
+  padding:4px 8px;border-radius:10px;background:rgba(0,0,0,.38);color:inherit;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+#dragBall,#dragZone{touch-action:none;-webkit-user-select:none;user-select:none}
+#wheelWrap>svg{width:100%;height:100%}
+#wheelWrap .hub svg{width:22px;height:22px}
+body:not(.playing) .wrap{padding-bottom:150px}
 </style>
 </head>
 <body>
@@ -1576,7 +1643,7 @@ const PICK_METHODS = [{k:'ball',t:'كورة'},{k:'wheel',t:'عجلة'},{k:'boxes
 const BOX_SKIN = {a:'#6d28d9',b:'#1e1b4b'};
 const CARD_DEFS = [
   {k:'new',    ic:'بدّل', t:'سؤال تاني'},
-  {k:'time',   ic:'+١٥', t:'ثانية زيادة'},
+  {k:'time',   ic:'\u200E+١٥', t:'ثانية زيادة'},
   {k:'double', ic:'×٢', t:'XP مضاعف'}
 ];
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -1591,12 +1658,17 @@ function toast(msg,ms=2200){
   const t=$('#toast'); t.textContent=msg; t.classList.add('on');
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),ms);
 }
+function bidiFix(str){
+  /* يعزل مقاطع الأرقام والمعادلات عشان ما تتقلبش في سياق RTL */
+  return String(str==null?'':str).replace(/([0-9\u0660-\u0669][0-9\u0660-\u0669\s+\-*/=×÷<>%.,:]*[0-9\u0660-\u0669]|[0-9\u0660-\u0669])/g, m=>'\u2066'+m+'\u2069');
+}
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 const _bags=new WeakMap();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function teamName(i){ const c=COLORS[i%COLORS.length];
-  const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : (i+1);
-  return `<span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b});box-shadow:0 0 12px ${c.a}"></span><b class="tnum" style="color:${c.a}">${nm}</b>`; }
+  const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : '';
+  const chip=`<span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b});box-shadow:0 0 12px ${c.a}"></span>`;
+  return nm ? chip+`<b class="tnum" style="color:${c.a}">${nm}</b>` : chip; }
 
 /* ---------- توزيع عادل ---------- */
 function fairOrder(teams, per){
@@ -1881,7 +1953,7 @@ function estSeconds(){
   return sec;
 }
 function stageSecOf(k){
-  if(S.stageSec && S.stageSec[k]!=null) return Number(S.stageSec[k]);
+  if(S.stageSec && S.stageSec[k]!=null) return Math.min(120,Math.max(10,Number(S.stageSec[k])||10));
   const st=STAGES.find(x=>x.k===k); return st && st.sec ? st.sec : 60;
 }
 function renderStageTimers(){
@@ -1898,8 +1970,8 @@ function renderStageTimers(){
   }).join('');
   box.querySelectorAll('.srow').forEach(row=>{
     const k=row.dataset.k;
-    row.querySelector('.minus').onclick=()=>{ const v=stageSecOf(k); S.stageSec[k]=Math.max(0,v-15); save(); renderStageTimers(); renderEstimate(); };
-    row.querySelector('.plus').onclick=()=>{ const v=stageSecOf(k); S.stageSec[k]=Math.min(300,v+15); save(); renderStageTimers(); renderEstimate(); };
+    row.querySelector('.minus').onclick=()=>{ const v=stageSecOf(k); S.stageSec[k]=Math.max(10,v-15); save(); renderStageTimers(); renderEstimate(); };
+    row.querySelector('.plus').onclick=()=>{ const v=stageSecOf(k); S.stageSec[k]=Math.min(120,v+15); save(); renderStageTimers(); renderEstimate(); };
   });
   const all=$('#allSixty');
   if(all) all.onclick=()=>{ STAGES.forEach(st=>{ if(st.k!=='luck') S.stageSec[st.k]=60; }); save(); renderStageTimers(); renderEstimate(); };
@@ -1928,6 +2000,17 @@ function renderEstimate(){
   el.className='est'+(m>45?' hot':(m>40?' warm':''));
   el.innerHTML = `<span>${t('الوقت التقديري')}</span><b dir="ltr">≈ ${m} ${t('دقيقة')}</b>`;
   if(m>45) el.innerHTML += `<span class="hotmsg">${t('الوقت أطول من ٤٥ دقيقة — قلّلي الأسئلة')}</span>`;
+  /* تحذير: مراحل مالهاش أسئلة من نوعها في البنك */
+  try{
+    const miss=STAGES.filter(st=>st.k!=='luck' && !(S.bank||[]).some(q=>q.t===st.k)).map(st=>t(st.name));
+    let w=$('#typeWarn');
+    if(miss.length){
+      if(!w){ w=document.createElement('div'); w.id='typeWarn'; el.parentNode.insertBefore(w, el.nextSibling); }
+      w.className='hotmsg';
+      w.style.cssText='margin-top:6px;font-size:12.5px;line-height:1.5';
+      w.textContent = tt('تنبيه: {list} — مفيش أسئلة من نوعها في البنك، فهتاخد أسئلة من نوع تاني. ضيفي أسئلة من نوعها أو غيّري نوع المرحلة.',{list:miss.join(' · ')});
+    } else if(w){ w.remove(); }
+  }catch(e){}
 }
 
 /* ---------- طرق اختيار الفريق ---------- */
@@ -1945,6 +2028,8 @@ function renderPickRows(){
     b.onclick=()=>{ S.pick[b.dataset.s]=b.dataset.m; save(); renderPickRows(); sfx.tick(); };
   });
 }
+function arNum(v){ const d='٠١٢٣٤٥٦٧٨٩'; return String(v).replace(/\d/g,x=>d[+x]); }
+function numTxt(v){ return LANG==='en' ? String(v) : arNum(v); }
 function teamWedgeSVG(){
   const n=S.teams, step=360/n;
   let out='';
@@ -1955,7 +2040,7 @@ function teamWedgeSVG(){
     const mid=(i*step+step/2-90)*Math.PI/180, rr=62;
     out+=`<defs><linearGradient id="tg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.a}"/><stop offset="1" stop-color="${c.b}"/></linearGradient></defs>
       <path d="M${cx} ${cy} L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="url(#tg${i})" stroke="rgba(0,0,0,.3)" stroke-width="1.5"/>
-      <text x="${(cx+rr*Math.cos(mid)).toFixed(1)}" y="${(cy+rr*Math.sin(mid)+6).toFixed(1)}" text-anchor="middle" font-size="17" font-weight="800" fill="rgba(0,0,0,.5)">${i+1}</text>`;
+      <text x="${(cx+rr*Math.cos(mid)).toFixed(1)}" y="${(cy+rr*Math.sin(mid)+6).toFixed(1)}" text-anchor="middle" font-size="17" font-weight="800" fill="rgba(0,0,0,.5)">${numTxt(i+1)}</text>`;
   }
   out+=`<circle cx="100" cy="100" r="20" fill="#0b0714" stroke="rgba(255,255,255,.45)" stroke-width="2"/>`;
   return out;
@@ -1991,6 +2076,11 @@ function wireDragBall(){
     dy=0; };
   el.addEventListener('pointerdown',down); el.addEventListener('pointermove',move);
   el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
+  /* لمس حقيقي على أندرويد */
+  el.addEventListener('touchstart',down,{passive:false});
+  el.addEventListener('touchmove',move,{passive:false});
+  el.addEventListener('touchend',up,{passive:false});
+  el.addEventListener('touchcancel',up,{passive:false});
 }
 function renderPicker(){
   const st=STAGES[S.stage];
@@ -2008,7 +2098,7 @@ function renderPicker(){
   } else if(method==='wheel'){
     zone.innerHTML = `<div class="wheelModal" id="wheelModal"><div class="wheelCard">
       <div class="pw"><div class="pin"></div>
-        <svg id="teamWheelSvg" viewBox="0 0 200 200" style="transition:transform 3.6s cubic-bezier(.12,.72,.1,1)">${teamWedgeSVG()}</svg>
+        <svg id="teamWheelSvg" viewBox="0 0 200 200" style="transition:transform 2.4s cubic-bezier(.12,.72,.1,1)">${teamWedgeSVG()}</svg>
       </div>
       <div class="hint2">العجلة بتختار الفريق</div>
       <button class="btn full" id="spinBtn">لف العجلة</button>
@@ -2021,8 +2111,8 @@ function renderPicker(){
       <div class="hint2">افتحي صندوق — اللي جواه هو الفريق اللي هيجاوب</div>
       <div class="boxgrid" id="boxgrid" style="grid-template-columns:repeat(${teamCols(n)},minmax(0,1fr))">${Array.from({length:n},(_,i)=>{
         const _tc=COLORS[i%COLORS.length]||{a:"#8d99a6",b:"#3b4552"};
-        return `<button class="tbox3" data-i="${i}" data-tn="${(S.teamNames&&S.teamNames[i])?String(S.teamNames[i]).slice(0,14):(i+1)}" style="--tc:${_tc.a};--tc2:${_tc.b}">${chestHTML(i)}</button>`;}).join('')}</div>
-      <div class="hint2" style="margin:6px 0 0;opacity:.4">${tt('{n} صناديق · كل صندوق بلون فريق',{n})}</div></div>`;
+        return `<button class="tbox3" data-i="${i}" data-tn="" style="--tc:#9aa4b2;--tc2:#5b6672">${chestHTML(i)}</button>`;}).join('')}</div>
+      <div class="hint2" style="margin:6px 0 0;opacity:.4">${tt('{n} صناديق — كلهم زي بعض، افتحي واحد',{n})}</div></div>`;
     $$('#boxgrid .tbox3').forEach(b=>b.onclick=()=>askTeam('boxes', b));
     try{ tintBoxes(); }catch(e){}
   }
@@ -2112,6 +2202,7 @@ function flowGo(next, data){
   const allowed = FLOW_NEXT[FLOW.state] || [];
   if(allowed.indexOf(next)<0){ try{ console.warn('[flow] blocked', FLOW.state, '→', next); }catch(e){} return false; }
   FLOW.state = next; FLOW.seq++; const seq = FLOW.seq;
+  try{ document.body.classList.toggle('mblur', ['question','answer','picking','stageIntro','stageEnd','final'].indexOf(next)>=0); }catch(e){}
   try{ stopTimer(); }catch(e){}
   if(next==='stageIntro') enterStageIntro(seq);
   else if(next==='picking') enterPicking(seq);
@@ -2216,7 +2307,7 @@ function renderTiles(){
     const c=COLORS[i%COLORS.length];
     const pts=S.scores[i]||0;
     return `<div class="tile" data-t="${i}" style="background:radial-gradient(120% 80% at 50% 0%,${c.a}44,transparent 62%),linear-gradient(180deg,#150e26,#0d0918);border-color:${c.a}99;height:auto;border-radius:${L.radius}px;color:${c.a}">
-      <span class="tbadge" style="background:linear-gradient(150deg,${c.a},${c.b});box-shadow:0 0 22px -4px ${c.a}">${i+1}</span>
+      ${(S.teamNames&&S.teamNames[i])?`<span class="tname3">${esc(String(S.teamNames[i]).slice(0,14))}</span>`:''}
       ${starsHTML(S.stars&&S.stars[i]||0,c.a,22)}
       <span class="xp"><i style="width:${Math.round((pts%3)/3*100)}%"></i></span>
       <span class="num" dir="ltr">${pts} XP</span>
@@ -2427,7 +2518,25 @@ function askTeam(method, cardEl){
     if(svg){
       const target=360*4 + (360 - (team*step + step/2));
       svg.style.transform=`rotate(${target}deg)`;
-      let k=0; const th=setInterval(()=>{ sfx.spin(); if(++k>14) clearInterval(th); },230);
+      /* تكات متزامنة مع دوران المؤشر الفعلي */
+      try{
+        const stepA=360/n, t0=performance.now(), durMs=2400;
+        let lastSeg=null;
+        const tick=()=>{
+          const tr=getComputedStyle(svg).transform;
+          let ang=0;
+          if(tr && tr!=='none'){
+            const m=tr.match(/matrix\(([^)]+)\)/);
+            if(m){ const v=m[1].split(',').map(Number); ang=Math.atan2(v[1],v[0])*180/Math.PI; }
+          }
+          const norm=((ang%360)+360)%360;
+          const seg=Math.floor(norm/stepA);
+          if(lastSeg===null) lastSeg=seg;
+          else if(seg!==lastSeg){ lastSeg=seg; try{ sfx.spin(); }catch(e){} }
+          if(performance.now()-t0 < durMs+80) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }catch(e){ let k=0; const th=setInterval(()=>{ sfx.spin(); if(++k>14) clearInterval(th); },230); }
     }
     setTimeout(()=>{
       const tiles=tileEls();
@@ -2447,6 +2556,8 @@ function askTeam(method, cardEl){
     const c=COLORS[team%COLORS.length];
     const chest=cardEl.querySelector('.chest3');
     chest.style.setProperty('--glow',c.a);
+    cardEl.style.setProperty('--tc',c.a); cardEl.style.setProperty('--tc2',c.b);
+    cardEl.setAttribute('data-tn',(S.teamNames&&S.teamNames[team])?String(S.teamNames[team]).slice(0,14):'');
     cardEl.style.transform='translateY(-4px)';
     sfx.warn();
     setTimeout(()=>{
@@ -2503,6 +2614,7 @@ function cardsHTML(team){
 
 function showQuestion(team){
   FLOW.team = team; S.stage = FLOW.stage; S.qi = FLOW.qi;
+  try{ const sb=$('#spinBtn'); if(sb){ sb.disabled=false; sb.textContent=t('ارمي الكورة'); } }catch(e){}
   const st=STAGES[S.stage], q=currentQ();
   const c=COLORS[team%COLORS.length];
   const zone=$('#qZone');
@@ -2512,19 +2624,19 @@ function showQuestion(team){
   const pts=ptsNow();
   if(!S._startSaid){ S._startSaid=true; roboSay(pick(R().start),4600,'start'); }
   const optsHtml = (q.opts&&q.opts.length) ? `<div class="opts">${q.opts.map((o,i)=>
-      `<button class="opt" data-i="${i}"><span class="k">${(LANG==='en'?'ABCDEFGH'[i]:'أبجد'[i])||(i+1)}</span><span data-raw>${esc(o)}</span></button>`).join('')}</div>` : '';
+      `<button class="opt" data-i="${i}"><span class="k">${(LANG==='en'?'ABCDEFGH'[i]:'أبجد'[i])||(i+1)}</span><span data-raw>${bidiFix(esc(o))}</span></button>`).join('')}</div>` : '';
   const _qsec = stageSecOf(st.k);
   const timerHtml = _qsec ? `<div class="tring" id="tring"><div class="num" id="tnum">${_qsec}</div>
       <div class="bar"><i id="tbar" style="width:100%"></i></div></div>` : '';
   zone.innerHTML = `<div class="qcard" style="border-color:${c.a}66;box-shadow:0 26px 70px -30px ${c.a}88">
       <div class="qhead"><div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div>${timerHtml}</div>
-      <div class="qtext" data-raw>${esc(q.q).replace(/\.\.\.|…/g,'<span class="qblank">…</span>')}</div>
+      <div class="qtext" data-raw>${bidiFix(esc(q.q)).replace(/\.\.\.|…/g,'<span class="qblank">…</span>')}</div>
       ${optsHtml}
       <div id="ansBox"></div>
-      <div class="acts ansacts">
+      ${(q.opts&&q.opts.length)?'':`<div class="acts ansacts">
         <button class="btn ok bigbtn" id="okBtn" aria-label="صح">✓</button>
         <button class="btn no bigbtn" id="noBtn" aria-label="غلط">✕</button>
-      </div>
+      </div>`}
       <div class="acts" style="margin-top:8px">
         <button class="btn ghost" id="revBtn" style="flex:1;font-size:13.5px;padding:11px">اعرض الإجابة</button>
       </div>
@@ -2539,11 +2651,13 @@ function showQuestion(team){
         if(correctIdx>=0){ x.classList.toggle('right',k===correctIdx); if(k===i&&k!==correctIdx) x.classList.add('wrong'); }
         else { x.classList.toggle('right',k===i); }
       });
-      revealAnswer(q, correctIdx>=0 ? (i===correctIdx) : null);
+      const right = correctIdx>=0 ? (i===correctIdx) : null;
+      revealAnswer(q, right);
+      if(right!==null) score(team, ptsNow(), right);
     };
   });
-  $('#okBtn').onclick=()=>score(team, ptsNow(), true);
-  $('#noBtn').onclick=()=>score(team, ptsNow(), false);
+  if($('#okBtn')) $('#okBtn').onclick=()=>score(team, ptsNow(), true);
+  if($('#noBtn')) $('#noBtn').onclick=()=>score(team, ptsNow(), false);
   $('#revBtn').onclick=()=>{ if(sndOn && !q._noAnsSaid){ q._noAnsSaid=true; if(!playVoice('noAnswer')) roboSay(pick(R().noAnswer),3000); } revealAnswer(q,null); };
   $$('#qZone .hcard').forEach(b=>{ b.onclick=()=>useCard(team, b.dataset.c); });
   setTimeout(maybeFunComment, 2200);
@@ -2717,22 +2831,23 @@ function enterStageEnd(seq){
   const tie = champs.length>1;
   const nmOf=i=>((COLORS[i%COLORS.length]||{}).n||'');
   const head = tie
-    ? (t('تعادل!')+' '+champs.map(i=>t('الفريق')+' '+nmOf(i)+' '+(i+1)).join(' و')+' '+t('عندهم نفس النقط'))
-    : (t('الفريق')+' '+nmOf(champs[0])+' '+(champs[0]+1)+' '+t('فاز بالمرحلة')+' '+t(st.name)+'!');
-  const ptsLine = order.map(o=>t('الفريق')+' '+nmOf(o.i)+' ('+(o.i+1)+'): '+o.s+' '+t('نقطة')).join(' · ');
+    ? (t('تعادل!')+' '+champs.map(i=>nmOf(i)).join(' و')+' '+t('عندهم نفس النقط'))
+    : (nmOf(champs[0])+' '+t('فاز بالمرحلة')+' '+t(st.name)+'!');
+  const rankOf = v => 1 + order.filter(x=>x.s>v).length;
+  const ptsLine = order.map(o=>nmOf(o.i)+': '+numTxt(o.s)+' '+t('نقطة')).join(' · ');
   z.innerHTML=`<div class="card stagetrans">
       <div class="big">${head}</div>
       <div class="sm">${ptsLine}</div>
       <div class="podium">${order.map((o,r)=>{
         const c=COLORS[o.i%COLORS.length];
         const champ = champs.indexOf(o.i)>=0;
-        return `<div class="prow ${champ?'champ':''}"><div class="medal">${["🥇","🥈","🥉"][r] || (r+1)}</div>
+        return `<div class="prow ${champ?'champ':''}"><div class="medal">${["🥇","🥈","🥉"][rankOf(o.s)-1] || numTxt(rankOf(o.s))}</div>
           <span style="width:10px;height:26px;border-radius:6px;background:linear-gradient(180deg,${c.a},${c.b})"></span>
           <div class="nm"><b style="color:${c.a};font-size:17px">${teamName(o.i)}</b>${champ?' <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c.a}" stroke-width="2" stroke-linejoin="round" style="vertical-align:-3px"><path d="M3 8l4 4 5-6 5 6 4-4v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>':''}</div><div class="pts">${o.s}</div></div>`;
       }).join('')}</div>
       <button class="btn full" id="nextStageBtn" style="margin-top:16px">${t('المرحلة اللي بعدها')}</button>
     </div>`;
-  try{ confetti(46); }catch(e){}
+  try{ confettiWave(2.4); roboThrow(); }catch(e){}
   try{ if(sndOn) playVoiceFile(STAGE_WIN_VOICE[champs[0]%STAGE_WIN_VOICE.length]); }catch(e){}
   $('#nextStageBtn').onclick=()=>{ sfx.pick(); S.stageBase=S.scores.slice(); flowGo('stageIntro'); };
 }
@@ -2806,7 +2921,7 @@ function endGame(){
   $('#endWin').innerHTML = tie
     ? `<div style="font-size:25px;font-weight:800">${t('تعادل!')}</div>
        <div style="font-size:17px;font-weight:700;opacity:.92;margin-top:6px;line-height:1.6">${champs.map(r=>teamName(r.i)).join(' + ')} ${t('عندهم نفس النقط')} <span class="tnum">(${champs[0].s})</span></div>`
-    : `${t('مبروك')} ${teamName(rows[0].i)} <span style="font-size:22px">🏆</span>`;
+    : `${t('مبروك')} ${teamName(rows[0].i)} <span class="trophy" style="--tc:${COLORS[rows[0].i%COLORS.length].a}">🏆</span>`;
   $('#podium').innerHTML = rows.map(r=>{
     const c=COLORS[r.i%COLORS.length];
     const isChamp=r.rank===1;
@@ -2820,8 +2935,11 @@ function endGame(){
     S._endAnnounced = true;
     sfx.win();
     { const wi=Math.random()<0.5?0:1; if(sndOn) playVoiceFile(WIN_VOICE[wi]); }
-    confetti(80); jumpRobo();
-
+    confettiWave(5.5);
+    roboThrow();
+    jumpRobo();
+    setTimeout(()=>{ confettiWave(2.6); roboThrow(); }, 900);
+    try{ roboSay(pick(R().win||R().correct||['مبروك يا أبطال!']),4200); }catch(e){}
   }
 }
 function speakText(text){
@@ -2847,22 +2965,72 @@ function startMusic(){
 function stopMusic(){ try{ if(musicEl){ musicEl.pause(); musicEl.currentTime=0; } }catch(e){} }
 function musicDuck(on){ try{ if(musicEl) musicEl.volume = on?0.035:0.12; }catch(e){} }
 function jumpRobo(){ const b=$('#roboBox'); if(!b) return; b.classList.add('jump'); setTimeout(()=>b.classList.remove('jump'),2100); }
-function confetti(n){
-  if(typeof n!=='number') n=26;
-  for(let i=0;i<n;i++){
-    const d=document.createElement('div');
-    const c=COLORS[i%COLORS.length].a;
-    d.style.cssText=`position:fixed;z-index:9;top:-14px;left:${Math.random()*100}vw;width:9px;height:14px;border-radius:2px;background:${c};opacity:.9;pointer-events:none;transition:transform ${1.6+Math.random()*1.4}s linear,opacity 2.6s`;
-    document.body.appendChild(d);
-    requestAnimationFrame(()=>{ d.style.transform=`translateY(${window.innerHeight+80}px) rotate(${Math.random()*720-360}deg)`; d.style.opacity='0'; });
-    setTimeout(()=>d.remove(),3000);
+function confLayer(){
+  let l=document.getElementById('confLayer');
+  if(!l){ l=document.createElement('div'); l.id='confLayer'; document.body.appendChild(l); }
+  return l;
+}
+function confPiece(x,y,ang,pow){
+  const l=confLayer();
+  const d=document.createElement('i');
+  const c=COLORS[Math.floor(Math.random()*COLORS.length)].a;
+  const w=6+Math.random()*7, h=9+Math.random()*10;
+  const round=Math.random()<.35;
+  d.style.cssText='position:absolute;left:0;top:0;width:'+w+'px;height:'+h+'px;background:'+c+';border-radius:'+(round?'50%':'2px')+';opacity:0;will-change:transform,opacity';
+  l.appendChild(d);
+  const vx=(pow||0)?Math.cos(ang)*(pow||0):(Math.random()*2-1)*40;
+  const vy=(pow||0)?Math.sin(ang)*(pow||0):0;
+  const fall=window.innerHeight+120;
+  const dur=2200+Math.random()*1800;
+  const spin=(Math.random()*2-1)*900;
+  const kf=[
+    {transform:'translate('+x+'px,'+y+'px) rotate(0deg)',opacity:1},
+    {transform:'translate('+(x+vx*3)+'px,'+(y+vy*3+fall*0.45)+'px) rotate('+(spin*0.6)+'deg)',opacity:1,offset:.45},
+    {transform:'translate('+(x+vx*6)+'px,'+(y+vy*6+fall)+'px) rotate('+spin+'deg)',opacity:.85}
+  ];
+  try{
+    const a=d.animate(kf,{duration:dur,easing:'cubic-bezier(.25,.6,.4,1)',fill:'forwards'});
+    a.onfinish=()=>{ d.remove(); };
+  }catch(e){ d.remove(); }
+  setTimeout(()=>d.remove(), dur+300);
+}
+function confetti(n, from){
+  const k=typeof n==='number'?n:26;
+  const base=from||{x:window.innerWidth/2,y:-20,spread:window.innerWidth};
+  for(let i=0;i<k;i++){
+    if(from){
+      const ang=(-Math.PI*0.85)+(Math.random()*Math.PI*0.7);
+      confPiece(from.x,from.y,ang,260+Math.random()*320);
+    }else{
+      confPiece(Math.random()*window.innerWidth, -20-Math.random()*80, 0, 0);
+    }
   }
+}
+function confettiWave(sec){
+  const until=Date.now()+(sec||4.5)*1000;
+  const tick=()=>{
+    if(Date.now()>until) return;
+    confetti(9);
+    setTimeout(tick,110);
+  };
+  tick();
+}
+function roboThrow(ms){
+  const b=document.getElementById('roboBox');
+  if(!b){ confetti(40); return; }
+  b.classList.add('throwing');
+  setTimeout(()=>b.classList.remove('throwing'), 1200);
+  const r=b.getBoundingClientRect();
+  const hand={x:r.left+r.width*0.62, y:r.top+r.height*0.35};
+  confetti(46, hand);
+  setTimeout(()=>confetti(28, hand), 260);
+  setTimeout(()=>confetti(20, hand), 560);
 }
 
 /* ---------- الأحداث ---------- */
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
 /* ---- build marker ---- */
-window.BUILD='v42e';
+window.BUILD='v44';
 window.__S=()=>S; window.__flow=()=>FLOW;
 try{ console.log('%cABQARIYAT BUILD '+window.BUILD,'color:#0a84ff;font-weight:700'); }catch(e){}
 document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
@@ -2909,7 +3077,8 @@ $('#demoBtn').onclick=()=>{
   S.demo=true; S.teams=DEMO_TEAMS; S.per=DEMO_PER; S.stage=0; S.qi=0; S.started=false;
   applyDemoStages();
   S.bank = demoFullBank(); S.plan=null; save(); renderSetup();
-  toast('وضع تجريبي: ٣ مراحل × ٣ فرق × سؤالين ≈ ١٠ دقايق',3400);
+  const _m=Math.round(estSeconds()/60);
+  toast(tt('وضع تجريبي: {s} مراحل × {t} فرق × {q} أسئلة لكل فريق ≈ {m} دقيقة',{s:numTxt(STAGES.length),t:numTxt(S.teams),q:numTxt(S.per),m:numTxt(_m)}),3400);
 };
 const demoOffBtn = document.getElementById('demoOff');
 if(demoOffBtn) demoOffBtn.onclick=()=>{
