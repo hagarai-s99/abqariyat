@@ -673,6 +673,10 @@ body.playing #musBtn{display:none !important}
   border-radius:12px;color:#fff;padding:9px 11px;font:inherit;font-size:13.5px}
 .tnameRow textarea{min-height:54px;resize:vertical}
 #setupBtns{display:flex;gap:10px;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40}
+/* v45: شريط الإعداد معتم — مفيش محتوى الكارت يبان من بين الزراير */
+#setupBtns::before{content:'';position:absolute;left:-10px;right:-10px;top:-34px;bottom:-14px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(11,7,20,0) 0%,rgba(11,7,20,.92) 26%,#0b0714 52%,#0b0714 100%)}
+body:not(.playing) .wrap{padding-bottom:132px}
 #setupBtns .btn{flex:1;margin:0;box-shadow:0 14px 34px -12px rgba(0,0,0,.85)}
 #setupBtns #startBtn{flex:1.25;font-size:16.5px}
 #setupBtns #toReview,#setupBtns #startBtn{position:static !important;left:auto !important;right:auto !important;
@@ -3030,7 +3034,7 @@ function roboThrow(ms){
 /* ---------- الأحداث ---------- */
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
 /* ---- build marker ---- */
-window.BUILD='v44';
+window.BUILD='v45';
 window.__S=()=>S; window.__flow=()=>FLOW;
 try{ console.log('%cABQARIYAT BUILD '+window.BUILD,'color:#0a84ff;font-weight:700'); }catch(e){}
 document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
