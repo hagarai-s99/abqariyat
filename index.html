@@ -2021,7 +2021,7 @@ function renderPicker(){
       <div class="hint2">افتحي صندوق — اللي جواه هو الفريق اللي هيجاوب</div>
       <div class="boxgrid" id="boxgrid" style="grid-template-columns:repeat(${teamCols(n)},minmax(0,1fr))">${Array.from({length:n},(_,i)=>{
         const _tc=COLORS[i%COLORS.length]||{a:"#8d99a6",b:"#3b4552"};
-        return `<button class="tbox3" data-i="${i}" data-tn="${teamName(i)}" style="--tc:${_tc.a};--tc2:${_tc.b}">${chestHTML(i)}</button>`;}).join('')}</div>
+        return `<button class="tbox3" data-i="${i}" data-tn="${(S.teamNames&&S.teamNames[i])?String(S.teamNames[i]).slice(0,14):(i+1)}" style="--tc:${_tc.a};--tc2:${_tc.b}">${chestHTML(i)}</button>`;}).join('')}</div>
       <div class="hint2" style="margin:6px 0 0;opacity:.4">${tt('{n} صناديق · كل صندوق بلون فريق',{n})}</div></div>`;
     $$('#boxgrid .tbox3').forEach(b=>b.onclick=()=>askTeam('boxes', b));
     try{ tintBoxes(); }catch(e){}
