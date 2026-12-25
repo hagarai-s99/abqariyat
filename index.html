@@ -3295,7 +3295,7 @@ function playCelebrationVideo(winIdx, titleHTML, nameText, colA, colB, podium, v
     const NEUTRAL_A='#e4e8ef', NEUTRAL_B='#9aa3b2';
     const _pod=(podium&&podium.length)?podium:[{rank:1, teams:[{i:winIdx, a:(colA||'#ffd166'), b:(colB||colA||'#ffd166'), name:(nameText||'')}]}];
     const isTie=!!(_pod[0] && _pod[0].teams && _pod[0].teams.length>1);
-    const _variant=(variant||window.CELEB_STEPS||'4')==='3' ? '3' : '4';
+    const _variant=(variant||window.CELEB_STEPS||'3')==='3' ? '3' : '4';   /* v66.1: الافتراضي 3 درجات (المعتمد) */
     /* v66: التعادل ليه لوحة محايدة (كونفيتي فضّي على خلفية غامقة، روبو ملوّن) — مفيش فيديو بلون فريق */
     if(isTie){ plate=document.createElement('img'); plate.id='celebPlate'; plate.alt=''; plate.src='celebration-neutral.webp';
       plate.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;z-index:0'; }
@@ -3496,7 +3496,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v66';
+window.BUILD='v66.1';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
