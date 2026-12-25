@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
+<head><script>/* v63: لو حد فتح ?v=62 يروح على نسخة v62 المحفوظة */try{if(/[?&]v=62(&|$)/.test(location.search)){location.replace('index-v62.html');}}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0714">
@@ -831,7 +831,11 @@ body .roboSVG{filter:none !important;animation:none !important}
 body:not(.playing) .wrap{padding-bottom:150px}
 </style>
 </head>
-<body>
+<script>/* v63: روبو SVG احتياطي بس لو الصورة مش موجودة */
+function roboPhotoSync(){try{var box=document.getElementById('roboBox'),im=document.querySelector('.roboImg');if(!box||!im)return;
+if(im.complete&&im.naturalWidth>2){box.classList.add('photo');}else{box.classList.remove('photo');}}catch(e){}}
+document.addEventListener('DOMContentLoaded',function(){roboPhotoSync();var im=document.querySelector('.roboImg');if(im){im.addEventListener('load',roboPhotoSync);im.addEventListener('error',roboPhotoSync);}setTimeout(roboPhotoSync,600);setTimeout(roboPhotoSync,2000);});
+</script><body>
 <div id="bg"></div><div id="veil"></div>
 <div class="wrap">
 
@@ -843,7 +847,6 @@ body:not(.playing) .wrap{padding-bottom:150px}
     <div class="row" style="gap:8px">
       <button class="iconbtn" id="langBtn" aria-label="Language">EN</button>
       <button class="iconbtn" id="sndBtn" aria-label="الصوت">🔊</button>
-      <button class="iconbtn" id="musBtn" aria-label="الموسيقى" title="الموسيقى">🎵</button>
       <button class="iconbtn" id="homeBtn" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">⌂</button>
     </div>
   </div>
@@ -851,7 +854,13 @@ body:not(.playing) .wrap{padding-bottom:150px}
   <!-- ============ SETUP ============ -->
   <section id="scr-intro">
     <div class="introWrap">
-      <img class="introRobo" src="img2.png" alt="روبو" onerror="this.style.display='none'">
+      <div class="introStage" id="introStage">
+        <span class="introShadow"></span>
+        <div class="introArt"><div class="introBreath">
+          <img class="introRobo" src="img2.png" alt="روبو" onerror="this.style.display='none'">
+          <span class="introMouth"></span>
+        </div></div>
+      </div>
       <div class="introTitle">مسابقة العباقرة</div>
       <div class="introSub">لعبة الفرق · مُنجز</div>
       <button class="btn full introGo" id="introGo">يلا بينا</button>
@@ -925,7 +934,7 @@ body:not(.playing) .wrap{padding-bottom:150px}
       <div class="card">
         <div class="lbl">أسماء الفرق والطلاب (اختياري)</div>
         <div id="teamNameRows"></div>
-        <div class="hint" style="margin-top:2px">اكتبي اسم الفريق، وأسماء طلابه كل اسم في سطر — أو سيبيها فاضية.</div>
+        <div class="hint" style="margin-top:2px">اكتبوا اسم الفريق، وأسماء طلابه كل اسم في سطر — أو سيبوها فاضية.</div>
       </div>
 
       <div id="setupBtns">
@@ -939,7 +948,7 @@ body:not(.playing) .wrap{padding-bottom:150px}
     <div class="row spread" style="margin-bottom:10px">
       <button class="iconbtn" id="backSetup" aria-label="رجوع">→</button>
       <div style="text-align:center;flex:1">
-        <div style="font-size:17px;font-weight:800">راجعي قبل الحصة</div>
+        <div style="font-size:17px;font-weight:800">راجعوا قبل الحصة</div>
         <div style="font-size:11.5px;opacity:.55" id="revSub"></div>
       </div>
       <div style="width:40px"></div>
@@ -993,7 +1002,7 @@ body:not(.playing) .wrap{padding-bottom:150px}
     <div class="stagebar">
       <div>
         <div class="nm" id="pStage">أكمل</div>
-        <div class="sub" id="pSub">كمّلي الجملة</div>
+        <div class="sub" id="pSub">كمّلوا الجملة</div>
       </div>
       <div class="chip" id="pProg">1 / 12</div>
     </div>
@@ -1176,7 +1185,11 @@ const sfx = {
   spin(){ tone(520,.05,0,'square',.10); tone(760,.04,.02,'triangle',.06); },
   warn(){ tone(320,.16); tone(320,.16,.24); },                       /* تن تن */
   ding(){ tone(1046,.18); tone(1318,.26,.1); },                       /* دينج */
-  timeUp(){ [880,740,620,500].forEach((f,i)=>tone(f,.18,i*.13,'sawtooth',.06)); }  /* سرينة الوقت */
+  timeUp(){ [880,740,620,500].forEach((f,i)=>tone(f,.18,i*.13,'sawtooth',.06)); },  /* سرينة الوقت */
+  /* v63: صوت فتح الصندوق — عالي ومبهج */
+  chestOpen(){ [523,659,784,1046,1318].forEach((f,i)=>tone(f,.16,i*.07,'triangle',.16));
+               tone(196,.32,0,'square',.10); tone(392,.26,.06,'square',.08); },
+  whistle(){ for(let i=0;i<7;i++) tone(2350+(i%2?140:0),.075,i*.085,'square',.13); }
 };
 
 const ROBO_EN = {
@@ -1204,10 +1217,10 @@ const ROBO_EN = {
 function R(){ return LANG==='en' ? ROBO_EN : ROBO; }
 /* ---------- المراحل ---------- */
 const STAGES = [
-  {k:'fill',   name:'أكمل',           sub:'كمّلي الجملة',            pts:1, sec:60},
+  {k:'fill',   name:'أكمل',           sub:'كمّلوا الجملة',            pts:1, sec:60},
   {k:'why',    name:'علل',            sub:'اشرحي السبب',             pts:1, sec:75},
   {k:'predict',name:'ماذا يحدث',      sub:'توقّعي اللي هيحصل',       pts:1, sec:60},
-  {k:'mcq',    name:'اختيار من متعدد', sub:'اختاري الإجابة الصح',    pts:1, sec:45},
+  {k:'mcq',    name:'اختيار من متعدد', sub:'اختاروا الإجابة الصح',    pts:1, sec:45},
   {k:'press',  name:'تحت الضغط',      sub:'30 ثانية بس',             pts:1, sec:30},
   {k:'tie',    name:'ضربات الترجيح',  sub:'XP مضاعف',                pts:2, sec:30},
   {k:'luck',   name:'عجلة الحظ',      sub:'بونص لكل فريق',           pts:0}
@@ -1251,7 +1264,7 @@ const I18N = { en: {
  "✏️ محرر الأسئلة — إضافة وتعديل ومسح": "✏️ Question editor — add, edit, delete",
  "مفيش أسئلة لسه.": "No questions yet.",
  "راجع الأسئلة": "Review questions",
- "راجعي قبل الحصة": "Review before class",
+ "راجعوا قبل الحصة": "Review before class",
  "ابدأ": "Start",
  "تقدر تعدلي أو تمسحي أي سؤال قبل ما نبدأ.": "You can edit or delete any question before we start.",
  "محرر الأسئلة": "Question editor",
@@ -1276,8 +1289,8 @@ const I18N = { en: {
  "تحت الضغط": "Under pressure",
  "ضربات الترجيح": "Tie-break",
  "عجلة الحظ": "Luck wheel",
- "كمّلي الجملة": "Complete the sentence",
- "اختاري الإجابة الصح": "Pick the right answer",
+ "كمّلوا الجملة": "Complete the sentence",
+ "اختاروا الإجابة الصح": "Pick the right answer",
  "30 ثانية بس": "30 seconds only",
  "XP مضاعف": "Double XP",
  "بونص لكل فريق": "Bonus for every team",
@@ -1287,7 +1300,7 @@ const I18N = { en: {
  "ارمي الكورة": "Throw the ball",
  "لف العجلة": "Spin the wheel",
  "العجلة بتختار الفريق": "The wheel picks the team",
- "افتحي صندوق — اللي جواه هو الفريق اللي هيجاوب": "Open a box — the team inside answers",
+ "افتحوا صندوق — اللي جواه هو الفريق اللي هيجاوب": "Open a box — the team inside answers",
  "صح": "Correct",
  "غلط": "Wrong",
  "اعرض الإجابة": "Show answer",
@@ -1319,7 +1332,7 @@ const I18N = { en: {
  "بجيب…": "Loading…",
  "الصقي الأسئلة الأول": "Paste the questions first",
  "مفيش أسئلة مفهومة في النص": "No readable questions in that text",
- "اكتبي نص السؤال الأول": "Write the question first",
+ "اكتبوا نص السؤال الأول": "Write the question first",
  "الاختيار من متعدد محتاج اختيارين على الأقل": "Multiple choice needs at least two options",
  "تم مسح السؤال": "Question deleted",
  "تم تعديل السؤال": "Question updated",
@@ -1336,7 +1349,7 @@ const I18N = { en: {
  "{n} سؤال في البنك": "{n} questions in the bank",
  "{t} فرق · {p} أسئلة لكل فريق في كل مرحلة · {q} سؤال في كل مرحلة": "{t} teams · {p} questions per team per stage · {q} questions per stage",
  "مرحلة «{s}»: عندك {h} سؤال والمطلوب {r} — هتتكرر الأسئلة. زوّدي من الشيت.": "Stage \"{s}\": you have {h} questions and need {r} — questions will repeat. Add more from the sheet.",
- "مفيش أسئلة لسه — اكتبي سؤال فوق واضغطي «حفظ السؤال»، أو استوردي من الشيت.": "No questions yet — write one above and hit \"Save question\", or import from the sheet.",
+ "مفيش أسئلة لسه — اكتبوا سؤال فوق واضغطوا «حفظ السؤال»، أو استوردي من الشيت.": "No questions yet — write one above and hit \"Save question\", or import from the sheet.",
  "أو الصقي الأسئلة هنا سطر لكل سؤال: <b>النوع | السؤال | أ | ب | ج | د | الإجابة</b><br>النوع: أكمل / اختيار / ضغط / ترجيح (أو اتركيه فاضي ونجزّعها أنا).": "Or paste the questions here, one per line: <b>type | question | A | B | C | D | answer</b><br>Type: fill / choice / pressure / tie-break (or leave it empty and I will spread them).",
  "مثال:<br>اختيار | ناتج 7 × 8 = | 54 | 56 | 58 | 64 | 56<br>أكمل | الماء يغلي عند درجة ... | | | | | 100": "Example:<br>choice | 7 × 8 = | 54 | 56 | 58 | 64 | 56<br>fill | Water boils at ... | | | | | 100",
  "سؤال {i} من {n}": "Question {i} of {n}",
@@ -1698,7 +1711,8 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;',
 const _bags=new WeakMap();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function teamName(i){ const c=COLORS[i%COLORS.length];
-  const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : ((LANG==='en'?'Team ':'فريق ')+(i+1));
+  /* v63: مفيش أرقام للفرق — اللون هو الاسم */
+  const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : (c.n || (LANG==='en'?'Team':'فريق'));
   const chip=`<span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b});box-shadow:0 0 12px ${c.a}"></span>`;
   return chip+`<b class="tnum" style="color:${c.a}">${nm}</b>`; }
 
@@ -1706,15 +1720,7 @@ function teamName(i){ const c=COLORS[i%COLORS.length];
 function fairOrder(teams, per){
   const base=[]; for(let t=0;t<teams;t++) for(let k=0;k<per;k++) base.push(t);
   shuffle(base);
-  for(let i=1;i<base.length;i++){
-    if(base[i]===base[i-1]){
-      for(let j=i+1;j<base.length;j++){
-        if(base[j]!==base[i-1] && (j+1>=base.length || base[j+1]!==base[i] || base[i]!==base[i-1])){
-          if(base[j]!==base[i-1]){ [base[i],base[j]]=[base[j],base[i]]; break; }
-        }
-      }
-    }
-  }
+  /* v63: مفيش منع لتكرار نفس الفريق ورا بعضه — العشوائية شكلية والتوزيع هو اللي عادل */
   return base;
 }
 
@@ -1873,7 +1879,7 @@ function renderEditor(){
 }
 function renderEdList(){
   const list=$('#edList');
-  if(!S.bank.length){ list.innerHTML='<div class="hint">'+t('مفيش أسئلة لسه — اكتبي سؤال فوق واضغطي «حفظ السؤال»، أو استوردي من الشيت.')+'</div>'; return; }
+  if(!S.bank.length){ list.innerHTML='<div class="hint">'+t('مفيش أسئلة لسه — اكتبوا سؤال فوق واضغطوا «حفظ السؤال»، أو استوردي من الشيت.')+'</div>'; return; }
   let html='';
   STAGES.forEach(st=>{
     if(st.k==='luck') return;
@@ -1897,7 +1903,7 @@ function renderEdList(){
 function saveEdit(){
   const t=$('#edStage').value;
   const q=$('#edQ').value.trim();
-  if(!q){ toast('اكتبي نص السؤال الأول'); return; }
+  if(!q){ toast('اكتبوا نص السؤال الأول'); return; }
   const opts=[0,1,2,3].map(i=>$('#edO'+i).value.trim()).filter(Boolean);
   if(t==='mcq' && opts.length<2){ toast('الاختيار من متعدد محتاج اختيارين على الأقل'); return; }
   const ans=$('#edA').value.trim();
@@ -1929,6 +1935,7 @@ function showScreen(name){
   S.screen=name;
   document.body.classList.toggle('playing', name==='play');
   document.body.classList.toggle('onsetup', name==='setup');
+  document.body.classList.toggle('onintro', name==='intro');
   const overlay = (name==='review'||name==='edit');
   ['intro','setup','review','edit','play','end'].forEach(k=>{
     const el=$('#scr-'+k); if(!el) return;
@@ -2015,7 +2022,7 @@ function renderTeamNames(){
     const c=COLORS[i%COLORS.length];
     return `<div class="tnameRow" data-i="${i}">
       <div class="hdr"><span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b})"></span>
-        <span style="color:${c.a}">الفريق ${i+1}</span></div>
+        <span style="color:${c.a}">${c.n}</span></div>
       <input class="tname" placeholder="اسم الفريق (اختياري)" value="${(S.teamNames[i]||'').replace(/"/g,'&quot;')}">
       <textarea class="tstud" placeholder="أسماء الطلاب — كل اسم في سطر">${(S.teamStudents[i]||'')}</textarea>
     </div>`;
@@ -2040,7 +2047,7 @@ function renderEstimate(){
       if(!w){ w=document.createElement('div'); w.id='typeWarn'; el.parentNode.insertBefore(w, el.nextSibling); }
       w.className='hotmsg';
       w.style.cssText='margin-top:6px;font-size:12.5px;line-height:1.5';
-      w.textContent = tt('تنبيه: {list} — مفيش أسئلة من نوعها في البنك، فهتاخد أسئلة من نوع تاني. ضيفي أسئلة من نوعها أو غيّري نوع المرحلة.',{list:miss.join(' · ')});
+      w.textContent = tt('تنبيه: {list} — مفيش أسئلة من نوعها في البنك، فهتاخد أسئلة من نوع تاني. ضيفوا أسئلة من نوعها أو غيّري نوع المرحلة.',{list:miss.join(' · ')});
     } else if(w){ w.remove(); }
   }catch(e){}
 }
@@ -2104,6 +2111,8 @@ function wireDragBall(){
     if(e.cancelable) e.preventDefault(); };
   const up=()=>{ if(!dragging) return; dragging=false; el.classList.remove('drag'); el.style.transform='';
     if(dy < -50){ try{ sfx.pick(); }catch(e){} el.classList.add('flung');
+      /* v63: الكورة اللي في إيدها تختفي والطايرة هي اللي تطلع على الكروت */
+      el.style.transition='opacity .16s ease'; el.style.opacity='0';
       setTimeout(()=>{ el.classList.remove('flung'); },600); askTeam('ball'); }
     dy=0; };
   el.addEventListener('pointerdown',down); el.addEventListener('pointermove',move);
@@ -2125,7 +2134,7 @@ function renderPicker(){
   if(method==='ball'){
     const _ballInner = ($('#ball') && $('#ball').innerHTML) || '';
     zone.innerHTML = `<div id="dragZone"><div id="dragBall">${_ballInner}</div>
-      <div class="dragHint">اسحبي الكورة لفوق وسيبيها</div>
+      <div class="dragHint">اسحبوا الكورة لفوق وسيبيها</div>
       <button class="btn full" id="spinBtn">ارمي الكورة</button></div>`;
     $('#spinBtn').onclick=()=>askTeam('ball');
     try{ wireDragBall(); }catch(e){}
@@ -2142,11 +2151,11 @@ function renderPicker(){
   } else {
     const n=S.teams;
     zone.innerHTML = `<div class="pickerPanel">
-      <div class="hint2">افتحي صندوق — اللي جواه هو الفريق اللي هيجاوب</div>
-      <div class="boxgrid" id="boxgrid" style="grid-template-columns:repeat(${teamCols(n)},minmax(0,1fr))">${Array.from({length:n},(_,i)=>{
+      <div class="hint2">افتحوا صندوق — اللي جواه هو الفريق اللي هيجاوب</div>
+      <div class="boxgrid ${n>4?'many':''}" id="boxgrid">${Array.from({length:n},(_,i)=>{
         const _tc=COLORS[i%COLORS.length]||{a:"#8d99a6",b:"#3b4552"};
         return `<button class="tbox3" data-i="${i}" data-tn="" style="--tc:#9aa4b2;--tc2:#5b6672">${chestHTML(i)}</button>`;}).join('')}</div>
-      <div class="hint2" style="margin:6px 0 0;opacity:.4">${tt('{n} صناديق — كلهم زي بعض، افتحي واحد',{n})}</div></div>`;
+      <div class="hint2" style="margin:6px 0 0;opacity:.4">${tt('{n} صناديق — كلهم زي بعض، افتحوا واحد',{n})}</div></div>`;
     $$('#boxgrid .tbox3').forEach(b=>b.onclick=()=>askTeam('boxes', b));
     try{ tintBoxes(); }catch(e){}
   }
@@ -2357,7 +2366,7 @@ function renderPlay(){
   const doneNow = st.k==='luck' ? S.usedLuck.length : S.qi;
   $('#pProg').textContent = LANG==='en'
     ? ((st.k==='luck'?'Team ':'Question ')+Math.min(doneNow+1,total)+' of '+total)
-    : ((st.k==='luck'?'فريق ':'سؤال ')+Math.min(doneNow+1,total)+' من '+total);
+    : ((st.k==='luck'?'دور ':'سؤال ')+Math.min(doneNow+1,total)+' من '+total);
   $('#pBar').style.width = (total? (doneNow/total*100) : 0) + '%';
   renderScores();
   $('#qZone').classList.add('hidden');
@@ -2478,6 +2487,7 @@ function hopTo(from, to, dur, arc, groundY){
   });
 }
 function runBall(targetIdx, done){
+  try{ const d=document.getElementById('dragBall'); if(d){ d.style.transition='opacity .16s ease'; d.style.opacity='0'; } }catch(e){}
   const tiles=tileEls(); if(!tiles.length){ done(); return; }
   const ball=$('#ball'); ball.classList.add('on');
   const sh=ballShadowEl(); sh.classList.add('on');
@@ -2537,7 +2547,8 @@ function askTeam(method, cardEl){
   const st=STAGES[S.stage];
   const teamPlan = S.plan[st.k][S.qi];
   method = method || (S.pick && S.pick[st.k]) || 'ball';
-  const team = (method==='boxes' && cardEl && cardEl.dataset && cardEl.dataset.i!=null) ? Number(cardEl.dataset.i) : teamPlan;
+  /* v63: الفريق من الخطة العادلة — الصندوق اللي الطالب فتحه مسرح بس */
+  const team = (teamPlan==null) ? 0 : teamPlan;
   hideRobo();
   const btn=$('#spinBtn');
   if(btn){ btn.disabled=true; btn.textContent = t(method==='wheel' ? 'بتلف…' : 'بتنط…'); }
@@ -2586,20 +2597,29 @@ function askTeam(method, cardEl){
   }
   /* صناديق */
   if(method==='boxes'){
-    if(!cardEl) return;
     const c=COLORS[team%COLORS.length];
-    const chest=cardEl.querySelector('.chest3');
+    const allChests=$$('#boxgrid .tbox3');
+    const card = cardEl || allChests[Math.floor(Math.random()*allChests.length)];
+    if(!card) return;
+    const chest=card.querySelector('.chest3');
     chest.style.setProperty('--glow',c.a);
-    cardEl.style.setProperty('--tc',c.a); cardEl.style.setProperty('--tc2',c.b);
-    cardEl.setAttribute('data-tn',(S.teamNames&&S.teamNames[team])?String(S.teamNames[team]).slice(0,14):'');
-    cardEl.style.transform='translateY(-4px)';
+    card.style.setProperty('--tc',c.a); card.style.setProperty('--tc2',c.b);
+    card.style.transform='translateY(-4px)';
     sfx.warn();
     setTimeout(()=>{
-      chest.classList.add('open'); sfx.pick(); sfx.ding();
-      $$('#boxgrid .tbox3').forEach(x=>{ if(x!==cardEl) x.classList.add('gone'); });
+      chest.classList.add('open');
+      try{ sfx.chestOpen(); }catch(e){}
+      $$('#boxgrid .tbox3').forEach(x=>{ if(x!==card) x.classList.add('gone'); });
+      const nm=(S.teamNames&&S.teamNames[team])?String(S.teamNames[team]).slice(0,14):c.n;
+      let banner=document.getElementById('boxReveal');
+      if(!banner){ banner=document.createElement('div'); banner.id='boxReveal'; banner.className='boxReveal';
+        const grid=document.getElementById('boxgrid'); if(grid&&grid.parentNode) grid.parentNode.insertBefore(banner, grid); }
+      banner.innerHTML=`<span style="color:${c.a}">دور ${esc(nm)}</span>`;
+      banner.classList.add('on');
       const tiles=tileEls();
       tiles.forEach((t,i)=>{ t.classList.toggle('win', i===team); if(i!==team) t.classList.add('dim'); });
-      setTimeout(()=>flowGo('question',{team:team}), 1100);
+      try{ roboSay('دور '+nm+'!', 2400); }catch(e){}
+      setTimeout(()=>flowGo('question',{team:team}), 1700);
     }, 420);
     return;
   }
@@ -2896,6 +2916,12 @@ function enterStageEnd(seq){
     </div>`;
   try{ confettiWave(2.4); roboThrow(); }catch(e){}
   try{ if(sndOn) playVoiceFile(STAGE_WIN_VOICE[champs[0]%STAGE_WIN_VOICE.length]); }catch(e){}
+  /* v63: روبو بيعلن نتيجة المرحلة بالكلام */
+  try{
+    const _n=champs.map(i=>nmOf(i)).join(' و').replace(/ و /g,' و');
+    roboSay(tie ? ('تعادل! '+_n) : (_n+' فازوا بمرحلة '+t(st.name)+'!'), 3800);
+    roboCenter(3200);
+  }catch(e){}
   $('#nextStageBtn').onclick=()=>{ sfx.pick(); S.stageBase=S.scores.slice(); flowGo('stageIntro'); };
 }
 
@@ -2982,11 +3008,17 @@ function endGame(){
     S._endAnnounced = true;
     sfx.win();
     { const wi=Math.random()<0.5?0:1; if(sndOn) playVoiceFile(WIN_VOICE[wi]); }
-    confettiWave(5.5);
-    roboThrow();
+    /* v63: احتفال متحرك 5-6 ثواني بدل الشاشة الواقفة */
+    try{ playParty(tie?champs[0].i:rows[0].i, tie, champs.map(r=>r.i)); }
+    catch(e){ confettiWave(5.5); roboThrow(); }
     jumpRobo();
-    setTimeout(()=>{ confettiWave(2.6); roboThrow(); }, 900);
-    try{ roboSay(pick(R().win||R().correct||['مبروك يا أبطال!']),4200); }catch(e){}
+    /* v63: روبو بنفسه بيقول النتيجة — تعادل أو فايز */
+    const _nmOf=i=>((S.teamNames&&S.teamNames[i])?String(S.teamNames[i]).slice(0,14):(COLORS[i%COLORS.length].n));
+    const _names=champs.map(r=>_nmOf(r.i)).join(' و').replace(/ و /g,' و');
+    try{
+      roboSay(tie ? ('تعادل بين '+_names+'!') : ('مبروك يا '+_nmOf(rows[0].i)+'! عاش يا أبطال!'), 4400);
+    }catch(e){}
+    try{ roboCenter(3600); }catch(e){}
   }
 }
 function speakText(text){
@@ -3076,73 +3108,198 @@ function roboThrow(ms){
 
 /* ---------- الأحداث ---------- */
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
+
+/* ================= v63 ================= */
+let introSaid=false;
+function introSpeak(){
+  const stage=document.getElementById('introStage'); if(!stage) return;
+  if(introSaid) return; introSaid=true;
+  const beeps=[0,150,300,470];
+  beeps.forEach(d=>setTimeout(()=>{ try{ tone(d===470?1180:880,.1,0,'square',.12); }catch(e){} }, d));
+  const line='أهلا بيكم يا أبطال في مسابقة العباقرة';
+  const stopMouth=()=>{ stage.classList.remove('talking'); try{ musicDuck(false); }catch(e){} };
+  setTimeout(()=>{
+    stage.classList.add('talking');
+    try{ musicDuck(true); }catch(e){}
+    let spoken=false;
+    try{
+      if(sndOn && 'speechSynthesis' in window){
+        const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^ar/i.test(v.lang));
+        if(vs.length){
+          speechSynthesis.cancel();
+          const u=new SpeechSynthesisUtterance(line);
+          u.lang=vs[0].lang; u.voice=vs[0]; u.rate=.95; u.pitch=1.1; u.volume=1;
+          u.onend=stopMouth; u.onerror=stopMouth;
+          speechSynthesis.speak(u); spoken=true;
+        }
+      }
+    }catch(e){}
+    setTimeout(stopMouth, spoken?6500:3600);
+  }, 720);
+}
+try{ document.addEventListener('pointerdown', function(){ try{ if(S.screen!=='play' && !document.body.classList.contains('playing')) introSpeak(); }catch(e){} }, {once:true, passive:true}); }catch(e){}
+
+/* روبو في نص الشاشة لفترة */
+function roboCenter(ms){
+  const lay=document.querySelector('.roboLayer'); if(!lay) return;
+  lay.classList.add('mid');
+  clearTimeout(window.__midT);
+  window.__midT=setTimeout(()=>lay.classList.remove('mid'), ms||3000);
+}
+
+/* احتفال آخر اللعبة: روبو بالزمّارة + الكأس + كونفيتي وألعاب نارية بلون الفريق */
+function playParty(winIdx, tie, champIdxs){
+  const c=COLORS[winIdx%COLORS.length];
+  const nm=(S.teamNames&&S.teamNames[winIdx])?String(S.teamNames[winIdx]).slice(0,14):c.n;
+  const names = tie ? champIdxs.map(i=>((S.teamNames&&S.teamNames[i])?String(S.teamNames[i]).slice(0,14):COLORS[i%COLORS.length].n)).join(' و') : nm;
+  const src=(document.querySelector('#roboBox .roboImg')||{}).src||'';
+  const w=document.createElement('div'); w.id='party';
+  w.style.setProperty('--pc',c.a);
+  w.innerHTML=`<canvas id="partyFx"></canvas>
+    <div class="partyRobo"><img src="${src}" alt="">
+      <svg class="whistle" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 18h14l8-6v16l-8-6H6z" fill="#e5e7eb"/><circle cx="12" cy="18" r="3.4" fill="#94a3b8"/>
+        <path d="M28 12c3 2 3 10 0 12" stroke="#fbbf24" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </svg></div>
+    <div class="partyCup">🏆</div>
+    <div class="partyTitle">مبروك ${names}!</div>`;
+  document.body.appendChild(w);
+  try{ sfx.whistle(); }catch(e){}
+  setTimeout(()=>{ try{ sfx.whistle(); }catch(e){} }, 900);
+  setTimeout(()=>{ try{ sfx.win(); }catch(e){} }, 1500);
+  try{ confettiWave(5.2); }catch(e){}
+  try{ roboSay('مبروك يا '+nm+'! عاش يا أبطال!', 3600); }catch(e){}
+  roboCenter(3600);
+  /* ألعاب نارية بلون الفريق */
+  try{
+    const cv=w.querySelector('#partyFx'); const ctx=cv.getContext('2d');
+    const fit=()=>{ cv.width=w.clientWidth; cv.height=w.clientHeight; };
+    fit(); window.addEventListener('resize', fit);
+    const parts=[]; const end=performance.now()+5200;
+    const burst=(x,y)=>{ for(let i=0;i<34;i++){ const a=Math.random()*Math.PI*2, sp=1.2+Math.random()*3.4;
+      parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,dl:.012+Math.random()*.012,r:1.4+Math.random()*2}); } };
+    let last=0;
+    const loop=(t)=>{
+      if(t>end && parts.length===0){ return; }
+      ctx.globalCompositeOperation='source-over'; ctx.fillStyle='rgba(8,6,17,.22)'; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.globalCompositeOperation='lighter';
+      if(t-last>620 && t<end){ last=t; burst(cv.width*(.2+Math.random()*.6), cv.height*(.18+Math.random()*.34)); }
+      for(let i=parts.length-1;i>=0;i--){ const p=parts[i];
+        p.x+=p.vx; p.y+=p.vy; p.vy+=.028; p.vx*=.992; p.l-=p.dl;
+        if(p.l<=0){ parts.splice(i,1); continue; }
+        ctx.globalAlpha=Math.max(0,p.l); ctx.fillStyle=c.a; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+      }
+      ctx.globalAlpha=1; requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+    setTimeout(()=>{ try{ w.remove(); }catch(e){} }, 5600);
+  }catch(e){ setTimeout(()=>{ try{ w.remove(); }catch(e){} }, 5600); }
+}
+
 /* ---- build marker ---- */
 
 
 /* ---------- v54: الهدية ---------- */
 function giftPickPrize(){
+  /* v63: أربع جوايز */
   const r=Math.random();
-  if(r<0.4) return 'card';
-  if(r<0.7) return 'pts';
-  return 'skip';
+  if(r<0.25) return 'card';
+  if(r<0.5) return 'skip';
+  if(r<0.75) return 'p1';
+  return 'p2';
+}
+function liName(nm){
+  const x=String(nm||'');
+  if(x.indexOf('ال')===0) return 'لل'+x.slice(2);
+  return 'لـ'+x;
+}
+function giftTeamLabel(team){
+  return (S.teamNames&&S.teamNames[team])?String(S.teamNames[team]).slice(0,14):COLORS[team%COLORS.length].n;
+}
+function flashTeam(team){
+  try{
+    const t=tileEls()[team]; if(!t) return;
+    t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),2600);
+  }catch(e){}
 }
 function showGift(team, done){
   const prize=giftPickPrize();
+  const c=COLORS[team%COLORS.length];
+  const nm=giftTeamLabel(team);
   const P={
-    card:{ic:'🎟️', nm:'كارت مساعدة', ds:'اتفتح لك كارت جديد في شريط الكروت', color:'#a5b4fc'},
-    pts :{ic:'⭐', nm:'\u200E+2 نقطة\u200E', ds:'نقطتين زيادة على طول للفريق', color:'#fbbf24'},
-    skip:{ic:'🛡️', nm:'إعفاء من السؤال', ds:'الفريق مش هيتسأل السؤال الجاي', color:'#6ee7b7'}
+    card:{ic:'🎟️', nm:'كارت بدّل السؤال', ds:'كارت جديد يبدّل السؤال بسؤال تاني', color:'#a5b4fc'},
+    skip:{ic:'🛡️', nm:'إعفاء من السؤال', ds:'الفريق مش هيتسأل السؤال الجاي', color:'#6ee7b7'},
+    p1  :{ic:'⭐', nm:'\u200E+1 نقطة\u200E', ds:'نقطة زيادة على طول للفريق', color:'#fbbf24'},
+    p2  :{ic:'🌟', nm:'\u200E+2 نقطة\u200E', ds:'نقطتين زيادة على طول للفريق', color:'#f59e0b'}
   }[prize];
   let w=document.getElementById('giftWrap');
   if(!w){ w=document.createElement('div'); w.id='giftWrap'; document.body.appendChild(w); }
   w.innerHTML=`<div class="giftCard" id="giftCard">
     <div class="giftKicker">هدية من روبو</div>
-    <div class="giftH">افتحي الهدية يا ${teamName(team).replace(/<[^>]*>/g,'')}</div>
-    <div class="giftHint" id="giftHint">بتهزّ… استني شوية</div>
+    <div class="giftH">هدية ${liName(nm)}</div>
+    <div class="giftHint" id="giftHint">افتحوا الهدية — دوسوا على الصندوق</div>
     <div class="giftBox" id="giftBox"><div class="giftBow"><i></i><i></i></div><div class="giftLid"></div>
       <div class="giftBody"><div class="giftRibV"></div></div></div>
     <div class="giftPrize" id="giftPrize">
       <div class="giftIcon">${P.ic}</div>
       <div class="giftName" style="color:${P.color}">${P.nm}</div>
       <div class="giftDesc">${P.ds}</div>
+      <div class="giftWhere" id="giftWhere"></div>
     </div>
     <button class="giftBtn" id="giftBtn" style="display:none">تمام</button>
   </div>`;
   w.classList.add('on');
   const box=document.getElementById('giftBox'), pr=document.getElementById('giftPrize'),
-        hint=document.getElementById('giftHint'), btn=document.getElementById('giftBtn');
+        hint=document.getElementById('giftHint'), btn=document.getElementById('giftBtn'),
+        where=document.getElementById('giftWhere');
   sfx.pick();
-  setTimeout(()=>{ box.classList.add('shake'); }, 320);
-  setTimeout(()=>{ box.classList.add('open'); sfx.ding(); }, 1600);
-  setTimeout(()=>{
-    box.style.display='none'; hint.style.display='none';
-    pr.classList.add('on'); btn.style.display='block';
-    applyPrize(team, prize);
-    try{ confetti(26); }catch(e){}
-    sfx.right();
-  }, 2050);
-  let closed=false;
+  let opened=false, closed=false;
+  const open=()=>{
+    if(opened || closed) return; opened=true;
+    box.classList.remove('shake'); box.classList.add('open');
+    try{ sfx.chestOpen(); }catch(e){}
+    setTimeout(()=>{
+      box.style.display='none'; hint.style.display='none';
+      pr.classList.add('on'); btn.style.display='block';
+      applyPrize(team, prize);
+      try{ confetti(26); }catch(e){}
+      sfx.right();
+      flashTeam(team);
+      /* v63: نوضّح الجايزة راحت فين */
+      const dest = (prize==='card') ? ('اتضاف كارت جديد '+liName(nm)+' — في شريط الكروت تحت')
+                 : (prize==='skip') ? ('الإعفاء محفوظ '+liName(nm)+' — بيستخدمه في السؤال الجاي')
+                 : ('النقط اتضافت '+liName(nm)+' — شوفوا الكارت بتاعهم');
+      where.innerHTML = `<span style="color:${c.a}">${esc(dest)}</span>`;
+      try{ roboSay('هدية '+liName(nm)+'!', 2600); }catch(e){}
+    }, 620);
+  };
+  box.style.cursor='pointer';
+  box.addEventListener('click', open);
+  w.addEventListener('click', (e)=>{ if(e.target===w) open(); });
+  /* shake خفيف يشد الانتباه من غير ما يفتح لوحده */
+  setTimeout(()=>{ if(!opened) box.classList.add('shake'); }, 900);
   const close=()=>{ if(closed) return; closed=true; w.classList.remove('on'); w.innerHTML=''; if(done) done(); };
   btn.onclick=close;
-  setTimeout(()=>{ if(!closed) close(); }, 6200);
 }
 function applyPrize(team, prize){
+  const nm=giftTeamLabel(team);
   if(prize==='card'){
     S.bcard = S.bcard||{}; S.bcard[team]=(S.bcard[team]||0)+1;
-    toast('كارت مساعدة جديد للفريق', 2400);
-  }else if(prize==='pts'){
-    S.scores[team]=(S.scores[team]||0)+2;
+    toast('كارت بدّل السؤال '+liName(nm), 2400);
+  }else if(prize==='p1' || prize==='p2' || prize==='pts'){
+    const add = prize==='p1'?1:2;
+    S.scores[team]=(S.scores[team]||0)+add;
     try{ renderScores(); renderTiles(); }catch(e){}
-    toast('+2 نقطة للفريق', 2400);
+    toast('+'+add+' نقطة '+liName(nm), 2400);
   }else{
     S.pass = S.pass||{}; S.pass[team]=(S.pass[team]||0)+1;
-    toast('إعفاء من السؤال جاهز', 2400);
+    toast('إعفاء من السؤال '+liName(nm), 2400);
   }
   save();
 }
 
 
-window.BUILD='v62';
+window.BUILD='v63';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -3150,16 +3307,19 @@ try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(
 window.__S=()=>S; window.__flow=()=>FLOW;
 try{ console.log('%cABQARIYAT BUILD '+window.BUILD,'color:#0a84ff;font-weight:700'); }catch(e){}
 document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
-$('#musBtn').onclick=()=>{
-  musicOn=!musicOn;
-  const b=$('#musBtn'); if(b) b.textContent = musicOn?'🎵':'🔇';
-  try{ if(!musicOn && musicEl) musicEl.pause(); else if(musicOn) startMusic(); }catch(e){}
-};
 $('#langBtn').onclick=()=>{ LANG = LANG==='en'?'ar':'en'; S.lang=LANG; save(); applyLang(); };
 $('#tmMinus').onclick=()=>{ if(S.teams>2){ S.teams--; S.plan=null; save(); renderSetup(); } };
 $('#tmPlus').onclick=()=>{ if(S.teams<COLORS.length){ S.teams++; S.plan=null; save(); renderSetup(); } };
 $$('#perSeg button').forEach(b=>b.onclick=()=>{ S.per=Number(b.dataset.n); S.plan=null; save(); renderSetup(); });
-$('#sndBtn').onclick=()=>{ sndOn=!sndOn; S.sound=sndOn; save(); $('#sndBtn').textContent=sndOn?'🔊':'🔇'; if(sndOn) sfx.pick(); };
+/* v63: زرار صوت واحد — الصوت والموسيقى مع بعض */
+$('#sndBtn').onclick=()=>{
+  sndOn=!sndOn; musicOn=sndOn; S.sound=sndOn; save();
+  $('#sndBtn').textContent=sndOn?'🔊':'🔇';
+  try{
+    if(!sndOn){ if(musicEl) musicEl.pause(); stopVoice(); }
+    else { startMusic(); sfx.pick(); }
+  }catch(e){}
+};
 
 $('#fetchBtn').onclick=async ()=>{
   const u=$('#sheetUrl').value.trim();
@@ -3210,7 +3370,13 @@ $('#toReview').onclick=()=>{
 };
 $('#backSetup').onclick=()=>{ showScreen('setup'); renderSetup(); };
 $('#revClose').onclick=()=>{ showScreen('setup'); renderSetup(); };
-$('#introGo').onclick=()=>{ try{ unlockAudio(); }catch(e){} startMusic(); showScreen('setup'); renderSetup(); };
+$('#introGo').onclick=()=>{
+  try{ unlockAudio(); }catch(e){}
+  startMusic();
+  /* v63: روبو الإنترو بيسلّم الأول، وبعدين ننقل للإعداد */
+  try{ introSpeak(); }catch(e){}
+  setTimeout(()=>{ showScreen('setup'); renderSetup(); }, 4600);
+};
 const homeBtnEl=document.getElementById('homeBtn');
 if(homeBtnEl) homeBtnEl.onclick=()=>{ try{ stopTimer(); }catch(e){} hideRobo&&hideRobo(); FLOW.state='setup'; FLOW.seq++; showScreen('setup'); renderSetup(); };
 $('#toEditor').onclick=()=>openEditor(null);
@@ -3305,6 +3471,63 @@ body.pickball .roboBubble.show{transform:none !important}
   #scr-end{min-height:auto !important;justify-content:flex-start !important;padding-top:8px !important;padding-bottom:16px !important}
 }
 
+
+/* ================= v63 ================= */
+/* روبو الإنترو الكبير: عائم + بيتكلم */
+.introStage{position:relative;display:inline-block;line-height:0;margin:0 auto 10px}
+.introShadow{position:absolute;left:50%;bottom:-8px;width:70%;height:18px;margin-left:-35%;border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(2,4,12,.9) 0%,rgba(2,4,12,.45) 52%,rgba(2,4,12,0) 80%);
+  animation:roboShadow 3.9s ease-in-out infinite}
+.introArt{animation:introDrift 4.4s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes introDrift{0%{transform:translate(0,0) rotate(-1.2deg)}28%{transform:translate(-2.6px,-6px) rotate(.2deg)}50%{transform:translate(0,-12px) rotate(1.2deg)}74%{transform:translate(2.6px,-6px) rotate(.2deg)}100%{transform:translate(0,0) rotate(-1.2deg)}}
+.introBreath{display:block;position:relative;transform-origin:50% 92%;animation:roboBreath 5.7s ease-in-out infinite}
+.introMouth{position:absolute;left:50%;top:43.5%;width:12%;height:6.6%;margin-left:-6%;border-radius:50%;
+  background:radial-gradient(70% 80% at 50% 35%,#123049,#050b14 78%);opacity:0;
+  transform:translateY(-50%) scaleY(.26);transform-origin:50% 50%}
+.introStage.talking .introMouth{opacity:1;animation:mouthTalk .12s ease-in-out infinite alternate}
+/* روبو الصغير مش على الحرف وفوق شوية */
+body:not(.playing) .roboLayer{bottom:calc(190px + env(safe-area-inset-bottom)) !important;left:22px !important}
+/* في الإنترو: روبو الصغير فوق على الشمال، بعيد عن الزرار */
+body.onintro .roboLayer{top:96px !important;bottom:auto !important;left:18px !important}
+/* صناديق أكبر وفي النص */
+.pickerPanel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:64vh}
+.pickerPanel .boxgrid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:22px 18px !important}
+.pickerPanel .boxgrid.many{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+.boxgrid{display:grid;gap:18px 22px;justify-content:center;align-items:center;justify-items:center;
+  width:100%;max-width:520px;margin:0 auto}
+.boxgrid .tbox3{width:100%;display:flex;align-items:center;justify-content:center;padding:6px 0;background:none;border:0}
+.boxgrid .chest3{--w:150px;--h:80px;--d:104px;--lh:28px}
+@media(max-width:400px){ .boxgrid .chest3{--w:132px;--h:70px;--d:92px;--lh:24px} }
+.boxReveal{opacity:0;transform:translateY(8px) scale(.96);transition:.35s ease;text-align:center;
+  font-size:24px;font-weight:900;margin:6px auto 0}
+.boxReveal.on{opacity:1;transform:none}
+/* الهدية: الفريق بيدوس بنفسه */
+.giftTapHint{font-size:15px;font-weight:800;color:#c7d2fe;animation:glowPulse 1.8s ease-in-out infinite}
+.giftWhere{margin-top:12px;padding:8px 6px 0;border-top:1px solid rgba(255,255,255,.12);font-size:14.5px;font-weight:800;color:#a7f3d0;line-height:1.7}
+/* روبو في نص الشاشة */
+.roboLayer.mid{top:46% !important;bottom:auto !important;left:50% !important;right:auto !important;
+  transform:translate(-50%,-50%) !important;z-index:9200 !important}
+/* احتفال آخر اللعبة */
+#party{position:fixed;inset:0;z-index:9800;background:radial-gradient(120% 90% at 50% 20%,#1a1030 0%,#080611 70%);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .6s ease}
+#party.done{opacity:0;pointer-events:none}
+#party canvas{position:absolute;inset:0;width:100%;height:100%}
+.partyRobo{position:absolute;left:-40%;bottom:8%;width:34vw;max-width:170px;display:flex;align-items:center;
+  animation:partyIn 1.1s cubic-bezier(.2,1.3,.4,1) .1s forwards}
+@keyframes partyIn{to{left:4%}}
+.partyRobo img{width:100%;display:block}
+.partyRobo .whistle{position:absolute;right:-6%;top:36%;width:34%;animation:whistleBlow .5s ease-in-out 1.3s 4 alternate}
+@keyframes whistleBlow{from{transform:rotate(-8deg) scale(1)}to{transform:rotate(6deg) scale(1.08)}}
+.partyCup{position:relative;font-size:30vw;line-height:1;filter:drop-shadow(0 0 30px var(--pc)) drop-shadow(0 0 60px var(--pc));opacity:0;
+  transform:scale(.3) translateY(40px);animation:cupIn .9s cubic-bezier(.2,1.5,.4,1) 1.1s forwards}
+@keyframes cupIn{to{opacity:1;transform:scale(1) translateY(0)}}
+.partyTitle{position:absolute;bottom:14%;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#fff;
+  text-shadow:0 4px 18px rgba(0,0,0,.7);opacity:0;animation:cupIn .7s ease 2.1s forwards}
+
+.tile.flash{animation:tileFlash .7s ease-in-out 3}
+@keyframes tileFlash{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 0 0 3px #fff8,0 0 28px #fff6}}
+/* v63: لما صورة روبو تتحمل، نشيل نسخة SVG اللي وراها (كانت بتطلع كأنها صندوق أزرق ورا روبو) */
+#roboBox.photo .roboSVG{display:none !important}
 </style>
 
 <div class="roboLayer">
