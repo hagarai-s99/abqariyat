@@ -762,6 +762,9 @@ body.playing .roboLayer,body.qopen .roboLayer{display:flex !important;transform:
   left:5px !important;right:auto !important;bottom:5px !important;top:auto !important;z-index:400 !important;opacity:1 !important;visibility:visible !important}
 body.playing .roboImg,body.qopen .roboImg{width:58px !important;height:58px !important;filter:drop-shadow(0 6px 12px rgba(0,0,0,.8))}
 body.qopen .roboBubble{display:none !important}
+/* v50: روبو فوق زر «ارمي الكورة» في شاشة الكورة */
+body.pickball .roboLayer{bottom:84px !important}
+body.pickball .roboImg{width:56px !important;height:56px !important}
 @keyframes roboThrow{
   0%{transform:translateY(0) rotate(0)}
   25%{transform:translateY(-12px) rotate(-12deg) scale(1.03)}
@@ -2100,6 +2103,8 @@ function renderPicker(){
   const zone=$('#pickZone');
   zone.classList.remove('hidden');
   zone.innerHTML='';
+  /* v50: البلور بس لما المودال يفتح — الكورة على البورد الصافي */
+  try{ document.body.classList.toggle('mblur', method!=='ball'); document.body.classList.toggle('pickball', method==='ball'); }catch(e){}
   if(method==='ball'){
     const _ballInner = ($('#ball') && $('#ball').innerHTML) || '';
     zone.innerHTML = `<div id="dragZone"><div id="dragBall">${_ballInner}</div>
@@ -2214,7 +2219,7 @@ function flowGo(next, data){
   const allowed = FLOW_NEXT[FLOW.state] || [];
   if(allowed.indexOf(next)<0){ try{ console.warn('[flow] blocked', FLOW.state, '→', next); }catch(e){} return false; }
   FLOW.state = next; FLOW.seq++; const seq = FLOW.seq;
-  try{ document.body.classList.toggle('mblur', ['question','answer','picking','stageIntro','stageEnd','final'].indexOf(next)>=0); }catch(e){}
+  try{ document.body.classList.toggle('mblur', ['question','answer','stageIntro','stageEnd','final'].indexOf(next)>=0); }catch(e){}
   try{ stopTimer(); }catch(e){}
   if(next==='stageIntro') enterStageIntro(seq);
   else if(next==='picking') enterPicking(seq);
@@ -2632,6 +2637,7 @@ function showQuestion(team){
   const zone=$('#qZone');
   zone.classList.remove('hidden');
   document.body.classList.add('qopen');
+  try{ document.body.classList.remove('pickball'); }catch(e){}
   $('#pickZone').classList.add('hidden');
   const pts=ptsNow();
   if(!S._startSaid){ S._startSaid=true; roboSay(pick(R().start),4600,'start'); }
@@ -3042,7 +3048,7 @@ function roboThrow(ms){
 /* ---------- الأحداث ---------- */
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
 /* ---- build marker ---- */
-window.BUILD='v49';
+window.BUILD='v50';
 window.__S=()=>S; window.__flow=()=>FLOW;
 try{ console.log('%cABQARIYAT BUILD '+window.BUILD,'color:#0a84ff;font-weight:700'); }catch(e){}
 document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
