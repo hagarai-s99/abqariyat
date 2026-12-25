@@ -1692,9 +1692,9 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;',
 const _bags=new WeakMap();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function teamName(i){ const c=COLORS[i%COLORS.length];
-  const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : '';
+  const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : ((LANG==='en'?'Team ':'فريق ')+(i+1));
   const chip=`<span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b});box-shadow:0 0 12px ${c.a}"></span>`;
-  return nm ? chip+`<b class="tnum" style="color:${c.a}">${nm}</b>` : chip; }
+  return chip+`<b class="tnum" style="color:${c.a}">${nm}</b>`; }
 
 /* ---------- توزيع عادل ---------- */
 function fairOrder(teams, per){
@@ -3084,7 +3084,7 @@ function showGift(team, done){
   const prize=giftPickPrize();
   const P={
     card:{ic:'🎟️', nm:'كارت مساعدة', ds:'اتفتح لك كارت جديد في شريط الكروت', color:'#a5b4fc'},
-    pts :{ic:'⭐', nm:'+2 نقطة', ds:'نقطتين زيادة على طول للفريق', color:'#fbbf24'},
+    pts :{ic:'⭐', nm:'\u200E+2 نقطة\u200E', ds:'نقطتين زيادة على طول للفريق', color:'#fbbf24'},
     skip:{ic:'🛡️', nm:'إعفاء من السؤال', ds:'الفريق مش هيتسأل السؤال الجاي', color:'#6ee7b7'}
   }[prize];
   let w=document.getElementById('giftWrap');
@@ -3135,7 +3135,8 @@ function applyPrize(team, prize){
   save();
 }
 
-window.BUILD='v55';
+
+window.BUILD='v56';
 window.__S=()=>S; window.__flow=()=>FLOW;
 try{ console.log('%cABQARIYAT BUILD '+window.BUILD,'color:#0a84ff;font-weight:700'); }catch(e){}
 document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
@@ -3279,6 +3280,19 @@ $('#againBtn').onclick=()=>{ S.started=false; S.stage=0; S.qi=0; S.scores=[]; S.
 .giftChip{display:inline-flex;align-items:center;gap:5px;margin-inline-start:6px;padding:3px 9px;border-radius:999px;
   font-size:11.5px;font-weight:800;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.55);color:#6ee7b7}
 
+
+/* ---------- v56 ---------- */
+/* فقاعة روبو فوق راسه في شاشة الكورة — ما تتغطاش سطر الشرح */
+body.pickball .roboBubble{bottom:calc(100% + 8px) !important;left:0 !important;width:min(60vw,214px) !important;max-height:none !important}
+body.pickball .roboBubble.show{transform:none !important}
+/* شارات الكروت سطر واحد على 360 */
+#qZone .cardsRow{gap:5px !important;padding-inline-end:100px !important}
+#qZone .hcard{white-space:nowrap !important;font-size:10.5px !important;padding:6px 4px !important;gap:3px !important}
+#qZone .hcard .ic{font-size:12px !important}
+/* شاشة الفوز على الموبايل: مفيش فراغ كبير تحت الزر */
+@media (max-width:899px){
+  #scr-end{min-height:auto !important;justify-content:flex-start !important;padding-top:8px !important;padding-bottom:16px !important}
+}
 
 </style>
 </body>
