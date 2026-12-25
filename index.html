@@ -676,13 +676,13 @@ body.playing #musBtn{display:none !important}
 /* v45: شريط الإعداد معتم — مفيش محتوى الكارت يبان من بين الزراير */
 #setupBtns::before{content:'';position:absolute;left:-10px;right:-10px;top:-34px;bottom:-14px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,rgba(11,7,20,0) 0%,rgba(11,7,20,.92) 26%,#0b0714 52%,#0b0714 100%)}
-body:not(.playing) .wrap{padding-bottom:132px}
+body:not(.playing) .wrap{padding-bottom:178px}
 #setupBtns .btn{flex:1;margin:0;box-shadow:0 14px 34px -12px rgba(0,0,0,.85)}
 #setupBtns #startBtn{flex:1.25;font-size:16.5px}
 #setupBtns #toReview,#setupBtns #startBtn{position:static !important;left:auto !important;right:auto !important;
   bottom:auto !important;width:auto !important;margin:0 !important;box-shadow:0 10px 26px -14px #000 !important}
 body:not(.playing) .roboLayer{bottom:calc(84px + env(safe-area-inset-bottom)) !important}
-body:not(.playing) .wrap{padding-bottom:104px}
+body:not(.playing) .wrap{padding-bottom:178px}
 
 /* ---------- مودال: بلور وتعتيم ---------- */
 #scr-review.modalish,#scr-edit.modalish{position:fixed;inset:0;z-index:120;overflow:auto;padding:14px;
@@ -710,7 +710,10 @@ body:not(.playing) .wrap{padding-bottom:104px}
   background:linear-gradient(180deg,var(--tc),var(--tc2));color:#fff;font-size:12.5px;font-weight:800;
   padding:2px 10px;border-radius:0 0 11px 11px;box-shadow:0 4px 12px -4px var(--tc);white-space:nowrap}
 .tbox3.gone{opacity:.18}
-body.onsetup #roboBox{display:none !important}
+/* v46: روبو ظاهر في شاشة الإعداد كمان — صغير فوق الشريط، والفقاعة بس بتختفي */
+body.onsetup .roboBubble{display:none !important}
+body.onsetup .roboLayer{bottom:calc(76px + env(safe-area-inset-bottom)) !important;opacity:1 !important}
+body.onsetup .roboImg{width:70px !important;height:70px !important;animation:none}
 
 /* ================= v43 ================= */
 #confLayer{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
@@ -3034,7 +3037,7 @@ function roboThrow(ms){
 /* ---------- الأحداث ---------- */
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
 /* ---- build marker ---- */
-window.BUILD='v45';
+window.BUILD='v46';
 window.__S=()=>S; window.__flow=()=>FLOW;
 try{ console.log('%cABQARIYAT BUILD '+window.BUILD,'color:#0a84ff;font-weight:700'); }catch(e){}
 document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
