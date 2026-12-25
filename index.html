@@ -33,7 +33,7 @@ body{
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}
 .brand{display:flex;align-items:center;gap:9px}
 .brand .dot{width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,#fbbf24,#f472b6);box-shadow:0 0 14px rgba(244,114,182,.8)}
-.brand b{font-size:15px;letter-spacing:.2px}
+.brand b{font-size:15px;letter-spacing:.2px;white-space:nowrap}
 .brand span{display:block;font-size:10.5px;opacity:.55;margin-top:1px}
 .iconbtn{width:40px;height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.12);
   background:rgba(255,255,255,.06);color:#fff;font-size:17px;display:grid;place-items:center;cursor:pointer}
@@ -771,8 +771,8 @@ body.qopen .roboBubble{display:none !important}
 /* v50: روبو فوق زر «ارمي الكورة» في شاشة الكورة */
 body.pickball .roboLayer{bottom:calc(96px + env(safe-area-inset-bottom)) !important}
 body.pickball .roboImg{width:88px !important;height:88px !important}
-/* v51: شارات «بعد 8 أسئلة» ما تتغطاش بروبو */
-#qZone .cardsRow{padding-inline-end:62px}
+/* v53/54: شارات «بعد 8 أسئلة» ما تتغطاش بروبو (روبو بقى 96px) */
+#qZone .cardsRow{padding-inline-end:106px}
 /* v51: زر مسابقة جديدة مش بعرض الشاشة على اللابتوب */
 #scr-end #againBtn{max-width:520px;margin:14px auto 0 !important;display:block;width:100%}
 
@@ -2622,8 +2622,10 @@ function cardsHTML(team){
   const cd = S.cards[team] || (S.cards[team]={new:true,time:true,double:true});
   const ans = (S.answered && S.answered[team]) || 0;
   const every = Math.max(1, Number(S.unlockEvery)||4);
-  const unlocked = Math.min(3, Math.floor(ans/every));
-  return `<div class="cardsLbl">${t('كروت روبو')} · ${teamName(team)}</div>
+  const unlocked = Math.min(3, Math.floor(ans/every) + ((S.bcard&&S.bcard[team])||0));
+  const passN = (S.pass&&S.pass[team])||0;
+  const passChip = passN ? `<span class="giftChip">🛡️ إعفاء ×${passN}</span>` : '';
+  return `<div class="cardsLbl">${t('كروت روبو')} · ${teamName(team)}${passChip}</div>
     <div class="cardsRow">${CARD_DEFS.map((d,ci)=>{
       const used = cd[d.k]===false;
       const off  = (d.k==='time' && !st.sec);
@@ -2668,6 +2670,7 @@ function showQuestion(team){
       </div>`}
       <div class="acts" style="margin-top:8px">
         <button class="btn ghost" id="revBtn" style="flex:1;font-size:13.5px;padding:11px">اعرض الإجابة</button>
+        ${((S.pass&&S.pass[team])||0)>0?`<button class="btn" id="passBtn" style="flex:0 0 auto;font-size:13px;padding:11px 13px;background:linear-gradient(135deg,#065f46,#10b981)">🛡️ إعفاء</button>`:''}
       </div>
       ${cardsHTML(team)}
     </div>`;
@@ -2685,6 +2688,12 @@ function showQuestion(team){
       if(right!==null) score(team, ptsNow(), right);
     };
   });
+  if($('#passBtn')) $('#passBtn').onclick=()=>{
+    S.pass[team]=Math.max(0,((S.pass&&S.pass[team])||0)-1); save();
+    toast('الفريق اتعفى من السؤال', 2200);
+    stopTimer(); document.body.classList.remove('qopen');
+    const _s2=FLOW.seq; setTimeout(()=>{ if(FLOW.seq===_s2) nextQ(); }, 420);
+  };
   if($('#okBtn')) $('#okBtn').onclick=()=>score(team, ptsNow(), true);
   if($('#noBtn')) $('#noBtn').onclick=()=>score(team, ptsNow(), false);
   $('#revBtn').onclick=()=>{ if(sndOn && !q._noAnsSaid){ q._noAnsSaid=true; if(!playVoice('noAnswer')) roboSay(pick(R().noAnswer),3000); } revealAnswer(q,null); };
@@ -2792,7 +2801,10 @@ function score(team, pts, ok){
   }
   save();
   const _seq=FLOW.seq;
-  setTimeout(()=>{ if(FLOW.seq===_seq) nextQ(); }, window.__FAST?90:(ok?900:700));
+  const giftDue = ok && nowUnlocked>prevUnlocked;
+  const goNext=()=>{ if(FLOW.seq===_seq) nextQ(); };
+  if(giftDue){ showGift(team, ()=>setTimeout(goNext, 220)); }
+  else { setTimeout(goNext, window.__FAST?90:(ok?900:700)); }
 }
 function noAnswerVoice(){
   const lines=(R().noAnswer)||null;
@@ -3060,7 +3072,70 @@ function roboThrow(ms){
 $$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
 /* ---- build marker ---- */
 
-window.BUILD='v53';
+
+/* ---------- v54: الهدية ---------- */
+function giftPickPrize(){
+  const r=Math.random();
+  if(r<0.4) return 'card';
+  if(r<0.7) return 'pts';
+  return 'skip';
+}
+function showGift(team, done){
+  const prize=giftPickPrize();
+  const P={
+    card:{ic:'🎟️', nm:'كارت مساعدة', ds:'اتفتح لك كارت جديد في شريط الكروت', color:'#a5b4fc'},
+    pts :{ic:'⭐', nm:'+2 نقطة', ds:'نقطتين زيادة على طول للفريق', color:'#fbbf24'},
+    skip:{ic:'🛡️', nm:'إعفاء من السؤال', ds:'الفريق مش هيتسأل السؤال الجاي', color:'#6ee7b7'}
+  }[prize];
+  let w=document.getElementById('giftWrap');
+  if(!w){ w=document.createElement('div'); w.id='giftWrap'; document.body.appendChild(w); }
+  w.innerHTML=`<div class="giftCard" id="giftCard">
+    <div class="giftKicker">هدية من روبو</div>
+    <div class="giftH">افتحي الهدية يا ${teamName(team).replace(/<[^>]*>/g,'')}</div>
+    <div class="giftHint" id="giftHint">بتهزّ… استني شوية</div>
+    <div class="giftBox" id="giftBox"><span class="giftBow">🎀</span><div class="giftLid"></div>
+      <div class="giftBody"><div class="giftRibV"></div></div></div>
+    <div class="giftPrize" id="giftPrize">
+      <div class="giftIcon">${P.ic}</div>
+      <div class="giftName" style="color:${P.color}">${P.nm}</div>
+      <div class="giftDesc">${P.ds}</div>
+    </div>
+    <button class="giftBtn" id="giftBtn" style="display:none">تمام</button>
+  </div>`;
+  w.classList.add('on');
+  const box=document.getElementById('giftBox'), pr=document.getElementById('giftPrize'),
+        hint=document.getElementById('giftHint'), btn=document.getElementById('giftBtn');
+  sfx.pick();
+  setTimeout(()=>{ box.classList.add('shake'); }, 320);
+  setTimeout(()=>{ box.classList.add('open'); sfx.ding(); }, 1600);
+  setTimeout(()=>{
+    box.style.display='none'; hint.style.display='none';
+    pr.classList.add('on'); btn.style.display='block';
+    applyPrize(team, prize);
+    try{ confetti(26); }catch(e){}
+    sfx.right();
+  }, 2050);
+  let closed=false;
+  const close=()=>{ if(closed) return; closed=true; w.classList.remove('on'); w.innerHTML=''; if(done) done(); };
+  btn.onclick=close;
+  setTimeout(()=>{ if(!closed) close(); }, 6200);
+}
+function applyPrize(team, prize){
+  if(prize==='card'){
+    S.bcard = S.bcard||{}; S.bcard[team]=(S.bcard[team]||0)+1;
+    toast('كارت مساعدة جديد للفريق', 2400);
+  }else if(prize==='pts'){
+    S.scores[team]=(S.scores[team]||0)+2;
+    try{ renderScores(); renderTiles(); }catch(e){}
+    toast('+2 نقطة للفريق', 2400);
+  }else{
+    S.pass = S.pass||{}; S.pass[team]=(S.pass[team]||0)+1;
+    toast('إعفاء من السؤال جاهز', 2400);
+  }
+  save();
+}
+
+window.BUILD='v54';
 window.__S=()=>S; window.__flow=()=>FLOW;
 try{ console.log('%cABQARIYAT BUILD '+window.BUILD,'color:#0a84ff;font-weight:700'); }catch(e){}
 document.addEventListener('pointerdown',function once(){ try{ if(document.body.classList.contains('playing')===false) startMusic(); }catch(e){} document.removeEventListener('pointerdown',once); },{once:true});
@@ -3164,5 +3239,46 @@ $('#againBtn').onclick=()=>{ S.started=false; S.stage=0; S.qi=0; S.scores=[]; S.
   renderSetup(); showScreen('intro');
 })();
 </script>
+<style>
+/* ---------- v54: هدية كارت المساعدة ---------- */
+#giftWrap{position:fixed;inset:0;z-index:9500;display:none;place-items:center;padding:16px;
+  background:rgba(6,4,12,.74);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+#giftWrap.on{display:grid}
+.giftCard{width:min(92vw,340px);border-radius:24px;padding:16px 14px 14px;text-align:center;
+  background:linear-gradient(160deg,#20143c,#120c22);border:1px solid rgba(251,191,36,.34);
+  box-shadow:0 30px 70px -30px #000,0 0 44px -20px rgba(251,191,36,.75);animation:giftIn .34s ease-out}
+@keyframes giftIn{from{transform:scale(.84) translateY(14px);opacity:0}to{transform:none;opacity:1}}
+.giftKicker{font-size:12px;font-weight:800;letter-spacing:.4px;color:#fbbf24;opacity:.95}
+.giftH{font-size:20px;font-weight:900;margin:3px 0 2px}
+.giftHint{font-size:12.5px;opacity:.62;margin-bottom:6px}
+.giftBox{position:relative;width:140px;height:128px;margin:4px auto 2px}
+.giftBody{position:absolute;left:14px;right:14px;bottom:0;height:82px;border-radius:13px;
+  background:linear-gradient(160deg,#7c3aed,#4c1d95);box-shadow:inset 0 -10px 22px rgba(0,0,0,.42)}
+.giftRibV{position:absolute;left:50%;top:0;bottom:0;width:18px;transform:translateX(-50%);
+  background:linear-gradient(180deg,#fde68a,#f59e0b)}
+.giftLid{position:absolute;left:4px;right:4px;bottom:78px;height:26px;border-radius:9px;
+  background:linear-gradient(160deg,#8b5cf6,#5b21b6);transform-origin:50% 100%;
+  box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.22);transition:transform .1s}
+.giftLid::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:18px;transform:translateX(-50%);
+  background:linear-gradient(180deg,#fde68a,#f59e0b)}
+.giftBow{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);font-size:26px;line-height:1;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.giftBox.shake{animation:giftShake .42s ease-in-out 3}
+@keyframes giftShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg) translateY(-3px)}75%{transform:rotate(5deg) translateY(-3px)}}
+.giftBox.open .giftLid{transform:translateY(-46px) rotate(-16deg);opacity:0}
+.giftBox.open .giftBow{transform:translate(-50%,-40px) scale(.7);opacity:0}
+.giftPrize{display:none;margin-top:2px}
+.giftPrize.on{display:block;animation:prizePop .42s cubic-bezier(.2,1.5,.4,1)}
+@keyframes prizePop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.giftIcon{font-size:44px;line-height:1.05;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55))}
+.giftName{font-size:22px;font-weight:900;margin-top:2px}
+.giftDesc{font-size:13px;opacity:.78;margin-top:3px}
+.giftBtn{margin-top:12px;width:100%;padding:13px;border-radius:16px;border:0;font:inherit;font-weight:900;font-size:16px;
+  color:#1a1030;background:linear-gradient(135deg,#fde68a,#fbbf24);box-shadow:0 12px 26px -12px #fbbf24;cursor:pointer}
+.giftChip{display:inline-flex;align-items:center;gap:5px;margin-inline-start:6px;padding:3px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:800;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.55);color:#6ee7b7}
+
+
+</style>
 </body>
 </html>
