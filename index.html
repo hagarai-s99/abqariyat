@@ -1734,11 +1734,18 @@ function fairOrder(teams, per){
 }
 
 /* ---------- بناء الخطة ---------- */
+/* v67.4: مراحل ممكن تتقفل من شاشة الإعداد */
+function stageOn(k){ return !(S.stageOff && S.stageOff[k]); }
+function nextStageIndex(from){
+  let i=from;
+  while(i<STAGES.length && !stageOn(STAGES[i].k)) i++;
+  return i;
+}
 function buildPlan(){
   const plan={};
   STAGES.forEach(st=>{
     if(st.k==='luck'){ plan.luck = Array.from({length:S.teams},(_,i)=>i); return; }
-    plan[st.k] = fairOrder(S.teams, S.per);
+    plan[st.k] = stageOn(st.k) ? fairOrder(S.teams, S.per) : [];
   });
   return plan;
 }
@@ -2070,12 +2077,26 @@ function renderPickRows(){
   const wrap=$('#pickRows'); if(!wrap) return;
   wrap.innerHTML = STAGES.filter(st=>st.k!=='luck').map(st=>{
     const cur = S.pick[st.k] || 'ball';
-    return `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)">
-      <div style="flex:1;font-size:13px;font-weight:700">${t(st.name)}</div>
-      <div class="seg" style="flex:0 0 auto;padding:3px">
+    const on = stageOn(st.k);
+    return `<div class="pickrow ${on?'':'off'}" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)">
+      <button class="stgx ${on?'on':''}" data-off="${st.k}" aria-label="${on?'اقفل المرحلة':'افتح المرحلة'}" title="${on?'اقفل المرحلة':'افتح المرحلة'}">${on?'✕':'＋'}</button>
+      <div style="flex:1;font-size:13px;font-weight:700;${on?'':'opacity:.42;text-decoration:line-through'}">${t(st.name)}</div>
+      <div class="seg" style="flex:0 0 auto;padding:3px;${on?'':'opacity:.35;pointer-events:none'}">
         ${PICK_METHODS.map(m=>`<button data-s="${st.k}" data-m="${m.k}" class="${cur===m.k?'on':''}" style="font-size:11.5px;padding:7px 11px">${m.t}</button>`).join('')}
       </div></div>`;
   }).join('');
+  wrap.querySelectorAll('button[data-off]').forEach(b=>{
+    b.onclick=()=>{
+      const k=b.dataset.off;
+      S.stageOff = S.stageOff || {};
+      if(stageOn(k)){
+        const enabled=STAGES.filter(st=>st.k!=='luck' && stageOn(st.k)).length;
+        if(enabled<=1){ toast('لازم مرحلة واحدة على الأقل تفضل مفتوحة', 2400); return; }
+        S.stageOff[k]=true;
+      } else { delete S.stageOff[k]; }
+      save(); sfx.tick(); renderPickRows(); renderEstimate();
+    };
+  });
   wrap.querySelectorAll('button[data-m]').forEach(b=>{
     b.onclick=()=>{ S.pick[b.dataset.s]=b.dataset.m; save(); renderPickRows(); sfx.tick(); };
   });
@@ -2304,12 +2325,20 @@ function startGame(){
   S.scores = Array.from({length:S.teams},()=>0);
   S.stageBase = Array.from({length:S.teams},()=>0);
   S._endAnnounced = false;
-  FLOW.stage=0; FLOW.qi=0; FLOW.team=null; FLOW.state='setup';
+  FLOW.stage=nextStageIndex(0); FLOW.qi=0; FLOW.team=null; FLOW.state='setup';
+  S.stage=FLOW.stage;
   save(); showScreen('play');
   flowGo('stageIntro');
 }
 function enterStageIntro(seq){
   S.stage=FLOW.stage; S.qi=FLOW.qi; S.dbl=false;
+  /* v67.4: لو المرحلة دي اتقفلت في النص، نروح للي بعدها */
+  if(STAGES[S.stage] && !stageOn(STAGES[S.stage].k)){
+    const nx=nextStageIndex(S.stage+1);
+    S.stage=nx; FLOW.stage=nx; FLOW.qi=0; S.qi=0;
+    if(nx>=STAGES.length){ save(); flowGo('final'); return; }
+    save(); flowGo('stageIntro'); return;
+  }
   renderPlay();
   const st=STAGES[S.stage];
   if(!st || st.k==='luck'){ flowGo('picking'); return; }
@@ -2957,7 +2986,7 @@ function enterStageEnd(seq){
   const st=STAGES[S.stage];
   const w=announceStageWinner();
   S.bonus = (S.bonus||0) + 1;
-  S.stage = FLOW.stage + 1; S.qi = 0;
+  S.stage = nextStageIndex(FLOW.stage + 1); S.qi = 0;
   FLOW.stage = S.stage; FLOW.qi = 0; FLOW.team = null;
   if(S.stage >= STAGES.length){ save(); flowGo('final'); return; }
   save();
@@ -3611,7 +3640,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v67.3';
+window.BUILD='v67.4';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -3949,6 +3978,13 @@ body.playing.pickball .roboBubble{bottom:auto !important;top:calc(100% + 6px) !i
     animation:sheetDesk .3s cubic-bezier(.2,.9,.3,1) both}
   @keyframes sheetDesk{from{transform:translateX(-50%) translateY(24px);opacity:0}to{transform:translateX(-50%);opacity:1}}
 }
+/* v67.4: زرار قفل المرحلة في شاشة الإعداد */
+.stgx{flex:0 0 auto;width:26px;height:26px;border-radius:9px;border:1.5px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.05);color:rgba(255,255,255,.75);font-size:13px;font-weight:900;line-height:1;
+  cursor:pointer;display:grid;place-items:center;padding:0}
+.stgx.on{border-color:rgba(248,113,113,.65);color:#fca5a5;background:rgba(248,113,113,.12)}
+.stgx:not(.on){border-color:rgba(110,231,183,.6);color:#6ee7b7;background:rgba(16,185,129,.12)}
+.pickrow.off{background:rgba(0,0,0,.16);border-radius:12px}
 </style>
 
 <div class="roboLayer">
