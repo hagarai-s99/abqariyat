@@ -2108,33 +2108,55 @@ function tintBoxes(){
 }
 function wireDragBall(){
   const el=$('#dragBall'); if(!el) return;
+  const zone=$('#dragZone')||el;
   let sy=0, dy=0, dragging=false;
-  const pt=e=>e.touches?e.touches[0]:e;
-  const down=e=>{ dragging=true; dy=0; el.classList.add('drag'); sy=pt(e).clientY;
+  const pt=e=>{ if(e.touches&&e.touches.length) return e.touches[0];
+                if(e.changedTouches&&e.changedTouches.length) return e.changedTouches[0]; return e; };
+  const down=e=>{
+    if(e.target && e.target.closest && e.target.closest('button')) return;   /* الزرار يشتغل عادي */
+    dragging=true; dy=0; el.classList.add('drag'); sy=pt(e).clientY||0;
     try{ if(e.pointerId!=null && el.setPointerCapture) el.setPointerCapture(e.pointerId); }catch(_){}
-    if(e.cancelable) e.preventDefault(); };
-  const move=e=>{ if(!dragging) return; const up=Math.min(0, pt(e).clientY-sy); dy=pt(e).clientY-sy;
+    if(e.cancelable) e.preventDefault();
+  };
+  const move=e=>{
+    if(!dragging) return;
+    const y=pt(e).clientY; if(y==null) return;
+    dy=y-sy;
+    const up=Math.min(0,dy);
     el.style.transform=`translateY(${up}px) scale(${1+Math.min(.10,Math.abs(up)/1100)})`;
-    if(e.cancelable) e.preventDefault(); };
-  const up=()=>{ if(!dragging) return; dragging=false; el.classList.remove('drag'); el.style.transform='';
-    if(dy < -50){ try{ sfx.pick(); }catch(e){} el.classList.add('flung');
-      /* v63: الكورة اللي في إيدها تختفي والطايرة هي اللي تطلع على الكروت */
+    if(e.cancelable) e.preventDefault();
+  };
+  const up=()=>{
+    if(!dragging) return;
+    dragging=false; el.classList.remove('drag'); el.style.transform='';
+    const d=dy; dy=0;
+    if(d < -40){ try{ sfx.pick(); }catch(e){} el.classList.add('flung');
       el.style.transition='opacity .16s ease'; el.style.opacity='0';
-      setTimeout(()=>{ el.classList.remove('flung'); },600); askTeam('ball'); }
-    dy=0; };
-  el.addEventListener('pointerdown',down); el.addEventListener('pointermove',move);
-  el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
-  /* لمس حقيقي على أندرويد */
-  el.addEventListener('touchstart',down,{passive:false});
-  el.addEventListener('touchmove',move,{passive:false});
-  el.addEventListener('touchend',up,{passive:false});
-  el.addEventListener('touchcancel',up,{passive:false});
+      setTimeout(()=>{ el.classList.remove('flung'); el.style.opacity=''; },600);
+      askTeam('ball'); }
+  };
+  /* v66.2: pointercancel على أندرويد كان بيلغي السحب في نص الطريق — بقى بيتجاهل */
+  const cancel=()=>{};
+  [el,zone].forEach(t=>{
+    t.addEventListener('pointerdown',down,{passive:false});
+    t.addEventListener('pointermove',move,{passive:false});
+    t.addEventListener('pointerup',up,{passive:false});
+    t.addEventListener('pointercancel',cancel,{passive:true});
+    t.addEventListener('touchstart',down,{passive:false});
+    t.addEventListener('touchmove',move,{passive:false});
+    t.addEventListener('touchend',up,{passive:false});
+    t.addEventListener('touchcancel',cancel,{passive:true});
+  });
 }
 function renderPicker(){
   const st=STAGES[S.stage];
   const method = (S.pick && S.pick[st.k]) || 'ball';
   const zone=$('#pickZone');
   zone.classList.remove('hidden');
+  /* v66.2: ممنوع نعيد بناء المنطقة والطالب بيسحب الكورة (كان بيلغي السحب في نص الطريق) */
+  if(zone.dataset.building==='1') return;
+  zone.dataset.building='1';
+  setTimeout(()=>{ zone.dataset.building='0'; },0);
   zone.innerHTML='';
   /* v50: البلور بس لما المودال يفتح — الكورة على البورد الصافي */
   try{ document.body.classList.toggle('mblur', method!=='ball'); document.body.classList.toggle('pickball', method==='ball'); }catch(e){}
@@ -2922,7 +2944,8 @@ function enterStageEnd(seq){
       <button class="btn full" id="nextStageBtn" style="margin-top:16px">${t('المرحلة اللي بعدها')}</button>
     </div>`;
   try{ confettiWave(2.4); roboThrow(); }catch(e){}
-  try{ if(sndOn) playVoiceFile(STAGE_WIN_VOICE[champs[0]%STAGE_WIN_VOICE.length]); }catch(e){}
+  /* v66.2: في التعادل مفيش صوت فريق واحد — روبو بيقول التعادل بالكلام */
+  try{ if(sndOn && !tie) playVoiceFile(STAGE_WIN_VOICE[champs[0]%STAGE_WIN_VOICE.length]); }catch(e){}
   /* v63: روبو بيعلن نتيجة المرحلة بالكلام */
   try{
     const _n=champs.map(i=>nmOf(i)).join(' و').replace(/ و /g,' و');
@@ -3496,7 +3519,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v66.1';
+window.BUILD='v66.2';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -3770,6 +3793,23 @@ body.onintro .roboLayer{top:96px !important;bottom:auto !important;left:18px !im
 #celebVid.on .celebCup{animation:cupIn .95s cubic-bezier(.2,1.3,.4,1) .55s both}
 
 
+
+/* v66.2: روبو فوق في النص على شاشة سحب الكورة (كان تحت على الشمال) */
+body.playing.pickball .roboLayer{position:fixed !important;left:50% !important;right:auto !important;
+  top:calc(env(safe-area-inset-top) + 54px) !important;bottom:auto !important;
+  transform:translateX(-50%) !important;opacity:1 !important;z-index:7 !important}
+body.playing.pickball .roboImg{width:66px !important;height:66px !important}
+body.playing.pickball .roboBubble{bottom:auto !important;top:calc(100% + 6px) !important;left:50% !important;
+  transform:translateX(-50%) !important;width:min(70vw,240px) !important}
+
+/* v66.2: إعلان الفريق في نص الشاشة فوق العجلة، ببلور على اللي وراه */
+#wheelWinBox:not(:empty){position:fixed !important;inset:0 !important;z-index:60 !important;display:flex !important;
+  align-items:center !important;justify-content:center !important;padding:24px !important;
+  background:rgba(6,4,14,.52) !important;backdrop-filter:blur(7px) !important;-webkit-backdrop-filter:blur(7px) !important}
+#wheelWinBox .wheelWin{font-size:clamp(19px,6vw,34px) !important;font-weight:900 !important;text-align:center !important;
+  line-height:1.5 !important;background:rgba(20,14,38,.94) !important;border:1px solid rgba(255,255,255,.14) !important;
+  border-radius:22px !important;padding:22px 26px !important;box-shadow:0 24px 70px -20px #000 !important;
+  max-width:min(86vw,520px) !important}
 </style>
 
 <div class="roboLayer">
