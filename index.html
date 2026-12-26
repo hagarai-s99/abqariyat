@@ -2725,7 +2725,7 @@ function showQuestion(team){
       </div>`}
       <div class="acts" style="margin-top:8px">
         <button class="btn ghost" id="revBtn" style="flex:1;font-size:13.5px;padding:11px">اعرض الإجابة</button>
-        ${((S.pass&&S.pass[team])||0)>0?`<button class="btn" id="passBtn" style="flex:0 0 auto;font-size:13px;padding:11px 13px;background:linear-gradient(135deg,#065f46,#10b981)">🛡️ إعفاء</button>`:''}
+        ${((S.pass&&S.pass[team])||0)>0?`<button class="btn" id="passBtn" title="${t('مرة واحدة في المسابقة')}" style="flex:0 0 auto;font-size:13px;padding:11px 13px;background:linear-gradient(135deg,#065f46,#10b981)">🛡️ إعفاء +${pts}</button>`:''}
       </div>
       ${cardsHTML(team)}
     </div>`;
@@ -2744,10 +2744,13 @@ function showQuestion(team){
     };
   });
   if($('#passBtn')) $('#passBtn').onclick=()=>{
-    S.pass[team]=Math.max(0,((S.pass&&S.pass[team])||0)-1); save();
-    toast('الفريق اتعفى من السؤال', 2200);
-    stopTimer(); document.body.classList.remove('qopen');
-    const _s2=FLOW.seq; setTimeout(()=>{ if(FLOW.seq===_s2) nextQ(); }, 420);
+    if(FLOW.state!=='question') return;             /* ضغطة مكررة */
+    S.pass[team]=0; save();                          /* كارت الإعفاء مرة واحدة في المسابقة */
+    const _pts=ptsNow();
+    try{ revealAnswer(currentQ(), true); }catch(e){}
+    toast('🛡️ إعفاء: '+teamName(team)+' خد '+_pts+' نقطة من غير إجابة', 2800);
+    try{ roboSay('🛡️ '+teamName(team)+' اتعفى من السؤال وخد النقطة كاملة!', 3000, 'pass'); }catch(e){}
+    score(team, _pts, true);
   };
   if($('#okBtn')) $('#okBtn').onclick=()=>score(team, ptsNow(), true);
   if($('#noBtn')) $('#noBtn').onclick=()=>score(team, ptsNow(), false);
@@ -2872,6 +2875,15 @@ function nextQ(){
   if(S.qi >= S.plan[st.k].length){ flowGo('stageEnd'); return; }
   save(); flowGo('picking');
 }
+function showSkipBtn(){
+  const card=$('#qZone .qcard'); if(!card || $('#skipBtn')) return;
+  const b=document.createElement('button');
+  b.id='skipBtn'; b.className='btn';
+  b.style.cssText='width:100%;margin-top:10px;font-size:14px;font-weight:800;padding:13px;background:linear-gradient(135deg,#3b2a1c,#241a12);color:#ffd9a8;border:1.5px dashed rgba(255,190,120,.6);box-shadow:none';
+  b.textContent='⏭ تخطي السؤال — من غير نقط';
+  b.onclick=()=>{ try{ sfx.pick && sfx.pick(); }catch(e){} nextQ(); };
+  card.appendChild(b);
+}
 function startTimer(sec){
   stopTimer(); S._waitSang=false; timerLeft=sec; timerTotal=sec; paintTimer();
   timerH=setInterval(()=>{
@@ -2889,6 +2901,7 @@ function startTimer(sec){
     if(timerLeft<=0){
       stopTimer(); const q=currentQ(); revealAnswer(q,null);
       sfx.timeUp(); roboSay(pick(R().timeout),2600,'timeout');
+      showSkipBtn();
     }
   },1000);
 }
@@ -3512,14 +3525,19 @@ function applyPrize(team, prize){
     try{ renderScores(); renderTiles(); }catch(e){}
     toast('+'+add+' نقطة '+liName(nm), 2400);
   }else{
-    S.pass = S.pass||{}; S.pass[team]=(S.pass[team]||0)+1;
-    toast('إعفاء من السؤال '+liName(nm), 2400);
+    S.pass = S.pass||{};
+    if((S.pass[team]||0) < 1){
+      S.pass[team]=1;
+      toast('🛡️ إعفاء من السؤال '+liName(nm)+' — مرة واحدة في المسابقة', 2400);
+    }else{
+      toast('إعفاء: '+liName(nm)+' عنده الكارت بالفعل (مرة واحدة في المسابقة)', 2600);
+    }
   }
   save();
 }
 
 
-window.BUILD='v66.3';
+window.BUILD='v66.4';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
