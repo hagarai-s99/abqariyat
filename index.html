@@ -2676,6 +2676,7 @@ function askTeam(method, cardEl){
 
 function ptsNow(){ const q=currentQ(); const base=(q&&Number(q.xp))||STAGES[S.stage].pts; return base * (S.dbl?2:1); }
 function ptsLabel(p){ return '+' + p + ' XP'; }
+const CARD_ART={new:'card-swap.webp', time:'card-time.webp', double:'card-xp.webp'};
 function cardsHTML(team){
   const st=STAGES[S.stage];
   const cd = S.cards[team] || (S.cards[team]={new:true,time:true,double:true});
@@ -2697,7 +2698,7 @@ function cardsHTML(team){
       const cc=COLORS[team%COLORS.length];
       return `<button class="hcard ${used?'used':''} ${off?'off':''}" data-c="${d.k}" aria-label="${t(d.t)}"
         style="background:linear-gradient(160deg,${cc.a}33,${cc.b}22);border-color:${cc.a}88;box-shadow:0 0 18px -6px ${cc.a}">
-        <span class="ic">${d.ic}</span><span>${t(d.t)}</span></button>`;
+        <span class="ic">${CARD_ART[d.k]?`<img src="${CARD_ART[d.k]}" alt="">`:d.ic}</span><span>${t(d.t)}</span></button>`;
     }).join('')}</div>`;
 }
 
@@ -3468,6 +3469,22 @@ function flashTeam(team){
     t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),2600);
   }catch(e){}
 }
+const POWER_CARDS = {
+  p1 :{art:'card-pts.webp',  label:'+1 نقطة',   nc:'#ffd60a', ng:'rgba(255,214,10,.55)', ni:'rgba(255,214,10,.10)', nb:'rgba(255,214,10,.85)', nt:'#ffe98a', ink:'#2a2205'},
+  p2 :{art:'card-pts.webp',  label:'+2 نقطة',   nc:'#ffd60a', ng:'rgba(255,214,10,.55)', ni:'rgba(255,214,10,.10)', nb:'rgba(255,214,10,.85)', nt:'#ffe98a', ink:'#2a2205'},
+  card:{art:'card-swap.webp',label:'بدل السؤال',nc:'#0a84ff', ng:'rgba(10,132,255,.6)',  ni:'rgba(10,132,255,.12)',  nb:'rgba(10,132,255,.9)',  nt:'#8fc4ff', ink:'#04101f'}
+};
+function powerCardHTML(team, kind){
+  const K=POWER_CARDS[kind]; if(!K) return '';
+  const c=COLORS[team%COLORS.length];
+  const flick = (kind==='xp') ? '<div class="pwFlicker"></div>' : '';
+  return `<div class="pwCard" style="--nc:${K.nc};--ng:${K.ng};--ni:${K.ni};--nb:${K.nb};--nt:${K.nt};--ink:${K.ink};--t1:${c.a};--t2:${c.b}">
+    <div class="pwBand"><span>${K.label}</span></div>
+    <div class="pwArtWrap">${flick}<img class="pwArt" src="${K.art}" alt=""></div>
+    <div class="pwNm">روبو</div>
+    <div class="pwTag">كارت من روبو</div>
+  </div>`;
+}
 function showGift(team, done){
   const prize=giftPickPrize();
   const c=COLORS[team%COLORS.length];
@@ -3487,8 +3504,8 @@ function showGift(team, done){
     <div class="giftBox" id="giftBox"><div class="giftBow"><i></i><i></i></div><div class="giftLid"></div>
       <div class="giftBody"><div class="giftRibV"></div></div></div>
     <div class="giftPrize" id="giftPrize">
-      <div class="giftIcon">${P.ic}</div>
-      <div class="giftName" style="color:${P.color}">${P.nm}</div>
+      ${POWER_CARDS[prize] ? powerCardHTML(team, prize) : `<div class="giftIcon">${P.ic}</div>
+      <div class="giftName" style="color:${P.color}">${P.nm}</div>`}
       <div class="giftDesc">${P.ds}</div>
       <div class="giftWhere" id="giftWhere"></div>
     </div>
@@ -3550,7 +3567,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v66.6';
+window.BUILD='v66.7';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -3698,6 +3715,33 @@ $('#againBtn').onclick=()=>{ S.started=false; S.stage=0; S.qi=0; S.scores=[]; S.
 .giftBow::after{content:'';position:absolute;left:50%;top:7px;width:13px;height:13px;transform:translateX(-50%);
   border-radius:50%;background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,.8)}
 .giftPrize{display:none;margin-top:2px}
+/* v66.7: كارت القوة — جسم غامق، إطار نيون بلون القدرة، شريط بلون الفريق */
+.pwCard{position:relative;width:min(84vw,286px);margin:6px auto 2px;border-radius:22px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;padding-bottom:10px;
+  background:linear-gradient(165deg,#1a1130,#120c22 60%,#0d0918);
+  border:2px solid var(--nc);
+  box-shadow:0 0 0 1px var(--nc), 0 0 22px var(--ng), inset 0 0 42px var(--ni), 0 26px 60px -26px #000;
+  animation:pwFly .62s cubic-bezier(.16,1,.3,1) both, pwPulse 3.6s ease-in-out 1s infinite}
+@keyframes pwFly{0%{transform:translateY(46px) scale(.62);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes pwPulse{0%,100%{box-shadow:0 0 0 1px var(--nc),0 0 18px var(--ng),inset 0 0 38px var(--ni),0 26px 60px -26px #000}
+  50%{box-shadow:0 0 0 1px var(--nc),0 0 30px var(--ng),inset 0 0 52px var(--ni),0 26px 60px -26px #000}}
+.pwBand{position:absolute;top:40px;left:-24px;right:-24px;height:52px;transform:rotate(-7deg);z-index:2;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(90deg,var(--t1),var(--t2));box-shadow:0 0 20px var(--ng)}
+.pwBand span{font-size:19px;font-weight:900;color:var(--ink)}
+.pwArtWrap{position:relative;width:150px;height:150px;margin-top:74px;border-radius:18px;overflow:hidden;
+  border:2px solid var(--nb);box-shadow:0 0 20px var(--ng)}
+.pwArt{width:100%;height:100%;object-fit:cover;object-position:center 12%;display:block}
+.pwArtWrap::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,var(--ng),transparent 70%);
+  opacity:.55;animation:pwBreathe 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes pwBreathe{0%,100%{opacity:.30;transform:scale(.94)}50%{opacity:.72;transform:scale(1.06)}}
+.pwCard .pwFlicker{position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(255,255,255,.20),transparent);
+  mix-blend-mode:screen;opacity:0;pointer-events:none;animation:pwFlick 2.6s steps(1,end) infinite}
+@keyframes pwFlick{0%,88%,100%{opacity:0}90%{opacity:.55}92%{opacity:.12}94%{opacity:.45}96%{opacity:0}}
+.pwNm{margin-top:10px;font-size:20px;font-weight:900;color:#f4f8ff;text-shadow:0 0 14px var(--ng)}
+.pwTag{margin-top:3px;font-size:11px;font-weight:800;color:var(--nt)}
+.hcard .ic img{width:24px;height:24px;border-radius:6px;object-fit:cover;display:block}
+@media(prefers-reduced-motion:reduce){.pwCard,.pwArtWrap::after,.pwCard .pwFlicker{animation:none !important}}
 .giftPrize.on{display:block;animation:prizePop .42s cubic-bezier(.2,1.5,.4,1)}
 @keyframes prizePop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
 .giftIcon{font-size:44px;line-height:1.05;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55))}
