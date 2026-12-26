@@ -514,7 +514,7 @@ select.sel option{background:#171022;color:#fff}
 /* ================= سطح المكتب أولاً ================= */
 @media (min-width:900px){
   /* v65lap3: على اللابتوب الصفحة نفسها مفيش سكرول — الإعداد بيتحرك جوّه الإطار */
-  #scr-setup{max-height:calc(100dvh - 168px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:0 !important;scrollbar-width:thin}
+  #scr-setup{max-height:calc(100dvh - 168px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:104px !important;scrollbar-width:thin}
   body.onsetup .wrap{height:100dvh;max-height:100dvh;overflow:hidden}
   #scr-setup > .card:nth-of-type(4){max-height:none;overflow:visible}
   #scr-setup .tnameRow{margin-bottom:6px}
@@ -528,7 +528,7 @@ select.sel option{background:#171022;color:#fff}
 
   /* التحضير: ثلاث أعمدة على قد الشاشة */
   #scr-setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) minmax(0,1.12fr);
-    gap:14px;align-items:start;height:calc(100dvh - 114px)}
+    gap:14px;align-items:start;min-height:calc(100dvh - 114px);align-content:start}
   #scr-setup .card+.card{margin-top:10px}
   #scr-setup> .card:nth-of-type(1){grid-column:1;grid-row:1}
   #scr-setup> .card:nth-of-type(2){grid-column:1;grid-row:2}
@@ -537,8 +537,6 @@ select.sel option{background:#171022;color:#fff}
   #toReview{grid-column:2;grid-row:2;margin-top:0;align-self:end}
   #scr-setup> .card{min-height:0}
   #scr-setup> .card:nth-of-type(4) #pasteBox{flex:1;min-height:56px}
-  #setupTiles{grid-template-columns:repeat(2,1fr) !important}
-  #setupTiles .tile{height:54px !important}
   #setupTiles .tile .char{width:58%}
   .card{padding:12px 14px}
   .lbl{margin-bottom:7px}
@@ -1964,10 +1962,14 @@ function renderSetup(){
   $('#tmCount').textContent = S.teams;
   const wrap=$('#setupTiles');
   const cols = S.teams<=2?2:(S.teams<=4?2:3);
+  /* v67.3: البلاطات بتصغر كل ما الفرق تزيد عشان تبان كلها من غير ما تتغطى */
+  const gap = S.teams>4?10:12;
+  const th  = S.teams<=2?64:(S.teams<=4?54:46);
   wrap.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  wrap.style.gap = gap+'px';
   wrap.innerHTML = Array.from({length:S.teams},(_,i)=>{
     const c=COLORS[i%COLORS.length];
-    return `<div class="tile" style="background:linear-gradient(150deg,${c.a},${c.b});height:${cols===2?86:74}px;color:${c.a}">
+    return `<div class="tile" style="background:linear-gradient(150deg,${c.a},${c.b});height:${th}px;color:${c.a}">
       ${charSVG(i,c.a,c.b)}
       <span class="sc">0</span>
     </div>`;
@@ -3609,7 +3611,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v67.2';
+window.BUILD='v67.3';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
