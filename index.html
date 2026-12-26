@@ -2797,7 +2797,7 @@ function useCard(team,k){
     cd[k]=false; S.dbl=true; save(); sfx.pick(); powerFlash('xp',team);
     const tag=$('#qTag');
     if(tag){ const c2=COLORS[team%COLORS.length]; tag.style.background=c2.a+'33'; tag.style.color=c2.a;
-      tag.textContent=`${teamName(team)} · ${ptsLabel(ptsNow())}`; }
+      tag.innerHTML=`${teamName(team)} · ${ptsLabel(ptsNow())}`; }   /* v67.1: teamName بترجّع HTML */
     const b2=document.querySelector('#qZone .hcard[data-c="double"]'); if(b2) b2.classList.add('used');
     const ok=$('#okBtn'); if(ok) ok.textContent=t('صح')+' +'+ptsNow()+' XP';
     roboSay(pick(R().cardDouble),4200,'card'); return;
@@ -3609,7 +3609,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v67';
+window.BUILD='v67.1';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
