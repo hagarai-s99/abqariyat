@@ -3901,7 +3901,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v69.6';
+window.BUILD='v69.7';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -4515,6 +4515,63 @@ body.stg-tie #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(244,11
   clip-path:polygon(50% 100%,0 0,100% 0);filter:drop-shadow(0 7px 7px rgba(0,0,0,.65));top:-22px}
 .pw.sk-arcade .pin{background:linear-gradient(180deg,#ffffff,#bdf3ff 55%,#4fd8ff)}
 .pw.sk-arcade #teamWheelSvg{filter:drop-shadow(0 0 16px rgba(56,225,255,.45)) drop-shadow(0 14px 22px rgba(0,0,0,.6))}
+
+/* ===== v69.7: موبايل بالطول — نفس البنية، تخطيط مضبوط على شاشة صغيرة ===== */
+@media (max-width:899px){
+  html,body{overflow-x:hidden}
+  body.playing .wrap{padding:6px 8px 8px}
+  body.playing #scr-play{display:flex;flex-direction:column;gap:7px;height:calc(100dvh - 10px);overflow:hidden;justify-content:flex-start}
+  body.playing .stagebar{margin:0;flex:0 0 auto}
+  body.playing .stagebar .nm{font-size:19px;line-height:1.15}
+  body.playing .stagebar .sub{display:none}
+  body.playing .stagebar .chip{font-size:12px;padding:3px 9px}
+  body.playing .prog{margin:0;flex:0 0 auto;height:4px}
+  body.playing .scores{flex:0 0 auto;display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;padding:0 0 3px;margin:0}
+  body.playing .scores .schip{flex:0 0 auto;padding:4px 8px;gap:5px;border-radius:10px}
+  body.playing .scores .schip b{font-size:12px}
+  body.playing .scores .schip .trk,body.playing .scores .schip .kprog{display:none}
+  body.playing .scores .schip .sq{width:9px;height:9px}
+  body.playing #board{flex:0 0 auto !important;height:auto !important;min-height:0 !important;margin-top:0 !important;padding:0 !important;display:block}
+  body.playing #ball{display:none !important}
+  body.playing #playTiles{display:flex !important;flex-wrap:nowrap !important;gap:6px;height:auto !important;max-height:none !important;
+    overflow-x:auto;justify-content:flex-start;padding:0}
+  body.playing #playTiles .tile{flex:0 0 auto;width:56px;height:46px;min-height:0 !important;max-height:none !important;border-radius:12px}
+  body.playing #playTiles .tile .char{width:66%;max-width:34px}
+  body.playing #playTiles .tile .tbadge,body.playing #playTiles .tile .starrow,body.playing #playTiles .tile .xp{display:none !important}
+  body.playing #playTiles .tile .num{font-size:10px !important;bottom:2px}
+  body.playing #pickZone{flex:0 0 auto;margin-top:0 !important}
+  body.playing.qopen #board{display:block !important;flex:0 0 auto !important;height:auto !important;min-height:0 !important;margin:4px 0 0 !important;padding:0 !important}
+  body.playing #qZone{position:static !important;inset:auto !important;transform:none !important;max-height:none !important;
+    flex:1 1 auto;min-height:0;margin:4px 0 0 !important;overflow:hidden;display:flex;flex-direction:column;z-index:auto !important;box-shadow:none !important}
+  body.playing #qZone{justify-content:center}
+  body.playing #qZone .qcard{zoom:1 !important;flex:0 0 auto;display:flex;flex-direction:column;justify-content:flex-start}
+  body.playing #playTiles{min-height:52px}
+  body.playing #playTiles .tile{height:52px !important}
+  body.playing #qZone .qcard{padding:11px 11px 9px !important;border-radius:18px !important;flex:1 1 auto;min-height:0;overflow:auto}
+  body.playing.qopen #qZone .qtext,body.playing #qZone .qtext{font-size:clamp(15px,4.4vw,21px) !important;line-height:1.45 !important}
+  body.playing #qZone .qhead{margin-bottom:6px;gap:7px}
+  body.playing #qZone .qhead .qnum{font-size:20px !important}
+  body.playing #qZone .qhead .qtag{font-size:12px !important;padding:4px 9px !important;border-radius:9px !important}
+  body.playing #qZone .acts{margin-top:9px;gap:7px}
+  body.playing #qZone .acts .btn{font-size:13px !important;padding:10px !important;height:auto !important;min-width:0 !important}
+  #wheelModal .wheelCard{width:94vw !important;padding:12px !important}
+  #wheelModal .wheelCard .pw{max-width:min(70vw,290px) !important;margin-top:12px !important}
+  .pickerPanel{padding:8px !important}
+  .pickerPanel .boxgrid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px !important}
+  .pickerPanel .boxgrid.many{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  #stageMap .mapWrap{max-height:94dvh;padding:10px 10px 8px}
+  #stageMap .mapRow{padding:5px 8px;margin-bottom:4px;font-size:12px;border-radius:11px}
+  #stageMap .mapName{font-size:14px}
+  #stageMap .mapSec,#stageMap .mapPts{font-size:12px}
+  .mapCard{min-width:120px;max-width:none}
+}
+/* ===== v69.7: شاشة البداية على 1280×720 من غير شريط تمرير ===== */
+@media (min-width:900px) and (max-height:800px){
+  #scr-intro{min-height:0;padding:4px 0}
+  .introRobo{width:150px;height:150px}
+  .introSub{margin-bottom:8px}
+  .introGo{padding:12px !important}
+}
 </style>
 
 <div class="roboLayer">
