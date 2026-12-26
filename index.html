@@ -3177,19 +3177,28 @@ function introSpeak(){
     stage.classList.add('talking');
     try{ musicDuck(true); }catch(e){}
     let spoken=false;
+    /* v66.5: روبو بيسلّم بصوته المسجّل نفسه زي باقي اللعبة، مش بصوت المتصفح */
     try{
-      if(sndOn && 'speechSynthesis' in window){
-        const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^ar/i.test(v.lang));
-        if(vs.length){
-          speechSynthesis.cancel();
-          const u=new SpeechSynthesisUtterance(line);
-          u.lang=vs[0].lang; u.voice=vs[0]; u.rate=.95; u.pitch=1.1; u.volume=1;
-          u.onend=stopMouth; u.onerror=stopMouth;
-          speechSynthesis.speak(u); spoken=true;
-        }
+      if(sndOn && playVoice('start')){
+        spoken=true;
+        try{ if(curVoice){ curVoice.addEventListener('ended', stopMouth, {once:true}); } }catch(e){}
       }
     }catch(e){}
-    setTimeout(stopMouth, spoken?6500:3600);
+    if(!spoken){
+      try{
+        if(sndOn && 'speechSynthesis' in window){
+          const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^ar/i.test(v.lang));
+          if(vs.length){
+            speechSynthesis.cancel();
+            const u=new SpeechSynthesisUtterance(line);
+            u.lang=vs[0].lang; u.voice=vs[0]; u.rate=.95; u.pitch=1.1; u.volume=1;
+            u.onend=stopMouth; u.onerror=stopMouth;
+            speechSynthesis.speak(u); spoken=true;
+          }
+        }
+      }catch(e){}
+    }
+    setTimeout(stopMouth, spoken?3600:3600);
   }, 720);
 }
 try{ document.addEventListener('pointerdown', function(){ try{ if(S.screen!=='play' && !document.body.classList.contains('playing')) introSpeak(); }catch(e){} }, {once:true, passive:true}); }catch(e){}
@@ -3537,7 +3546,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v66.4';
+window.BUILD='v66.5';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
