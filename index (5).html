@@ -1028,7 +1028,6 @@ document.addEventListener('DOMContentLoaded',function(){roboPhotoSync();var im=d
     </div>
 
     <div id="qZone" class="hidden" style="margin-top:14px"></div>
-    <div id="luckZone" class="hidden" style="margin-top:6px"></div>
     <div id="transZone" class="hidden"></div>
   </section>
 
@@ -1241,7 +1240,7 @@ const ROBO_EN = {
     mcq:['Multiple choice. Pick one answer.','Now multiple choice.'],
     press:['Under pressure. 30 seconds only.','Clock starts. 30 seconds.'],
     tie:['Tie-break. Every question is double XP.','Decision time. XP matters here.'],
-    luck:['Luck wheel. Every team gets a spin.','The wheel now. Good luck.'] },
+},
   pressRead:['Listen to the question:','Focus:'],
   right:['Correct.','Bravo.','That is right.','Well done.'],
   wrong:['Not the answer.','Close.','It was something else.']
@@ -1255,7 +1254,7 @@ const STAGES = [
   {k:'mcq',    name:'اختيار من متعدد', sub:'اختاروا الإجابة الصح',    pts:1, sec:45},
   {k:'press',  name:'تحت الضغط',      sub:'30 ثانية بس',             pts:1, sec:30},
   {k:'tie',    name:'ضربات الترجيح',  sub:'XP مضاعف',                pts:2, sec:30},
-  {k:'luck',   name:'عجلة الحظ',      sub:'بونص لكل فريق',           pts:0}
+  {k:'raise',  name:'رفع الإيد',      sub:'مين رفع إيده الأول؟',      pts:1, sec:60}
 ];
 const ALL_STAGES = STAGES.slice();
 const DEMO_STAGE_KEYS = ['fill','why','mcq'];
@@ -1265,7 +1264,7 @@ function applyDemoStages(){
   if(S.stage>=STAGES.length) S.stage=0;
 }
 const TYPE_ALIASES = {
-  fill:['أكمل','اكمل','fill','اكمال','إكمال'],
+  fill:['أكمل','اكمل','fill','اكمال','إكمال','مصطلح','علمي','مصطلح علمي'],
   why:['علل','لماذا','ليه','why','explain'],
   predict:['ماذا يحدث','ماذا','توقع','توقعي','predict','what happens'],
   mcq:['اختيار','اختيار من متعدد','متعدد','mcq','choice'],
@@ -1436,7 +1435,6 @@ const ROBO = {
     mcq:['اختيار من متعدد. اختاروا إجابة واحدة.','دلوقتي اختيار من متعدد.'],
     press:['تحت الضغط. 30 ثانية بس.','الوقت بدأ. 30 ثانية.'],
     tie:['ضربات الترجيح. كل سؤال XP مضاعف.','دلوقتي الحسم. الـXP هنا بيفرق.'],
-    luck:['عجلة الحظ. كل فريق له لفة.','العجلة دلوقتي. حظ سعيد.']
   },
   pressRead:['اسمعوا السؤال:','ركّزوا:'],
   right:['إجابة صح.','برافو.','تمام كده.','صح عليكم.'],
@@ -1538,7 +1536,7 @@ const FUN_TEXT = [
 const CORRECT_TEXT = [
   'إجابة صح! إيه الشطارة دي! أنا هطلب منكم دروس خصوصية!',
   'صح يا بطل! واضح إنك مذاكر… أنا روبوت ومش بذاكر أصلاً!',
-  'إجابة صح! برافو عليكم! خدوا النقطة وعقبال الشهادة!',
+  'إجابة صح! برافو عليكم! خدوا الـXP وعقبال الشهادة!',
   'صح صح! أنا مش مصدق… لأ أنا روبوت بصدق كل حاجة!',
   'الفريق ده شكله أذكى مني ولا إيه؟!'
 ];
@@ -1592,7 +1590,7 @@ const VOICE_TEXT = {
   card:'كارت جديد! خدوا بالكم بقى.',
   stage:'مرحلة جديدة يا أبطال… ركّزوا معايا!',
   winner:'مبروك للفريق الفايز! عاش يا وحوش!',
-  pointMine:'إجابة! أنا واخد النقطة بقى! هاهاهاها!',
+  pointMine:'إجابة! أنا واخد الـXP بقى! هاهاهاها!',
   helperCard:'متنساش معاك كارت مساعدة يا كابتن!',
   backoff:'انسحب! شكلك مش في المود النهارده!',
   din:'يا دين النيلة! شكلك هتضيع الفريق!',
@@ -1698,14 +1696,7 @@ function roboSay(text, ms, voiceKey){
   showRobo(text, ms);
   if(!sndOn) return;
   if(voiceKey && playVoice(voiceKey)) return;
-  if(!('speechSynthesis' in window)){ tone(880,.1); return; }
-  if(!VOICE){ tone(880,.1); return; }
-  try{
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);
-    u.voice=VOICE; u.lang=VOICE.lang||'ar-EG'; u.rate=.96; u.pitch=1.12; u.volume=1;
-    speechSynthesis.speak(u);
-  }catch(e){ tone(880,.1); }
+  /* v67.9: مفيش صوت متصفح خالص — أي كلام مالوش تسجيل يظهر نص على الشاشة بس */
 }
 
 /* ---------- الحالة ---------- */
@@ -1713,7 +1704,7 @@ let S = {
   screen:'setup', teams:4, per:3, bank:[], sound:true,
   stage:0, qi:0, scores:[], plan:{}, started:false, usedLuck:[],
   cards:[], dbl:false, introDone:{}, unlockEvery:4, answered:[],
-  pick:{fill:'ball', why:'wheel', predict:'boxes', mcq:'boxes', press:'wheel', tie:'ball'}, bonus:0,
+  pick:{fill:'ball', why:'wheel', predict:'boxes', mcq:'boxes', press:'wheel', tie:'ball', raise:'raise'}, bonus:0,
   demo:false, demoPrev:null
 };
 const PICK_METHODS = [{k:'ball',t:'كورة'},{k:'wheel',t:'عجلة'},{k:'boxes',t:'صناديق'}];
@@ -1742,6 +1733,10 @@ function bidiFix(str){
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 const _bags=new WeakMap();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function teamMembers(i){
+  const raw=(S.teamStudents && S.teamStudents[i]) || '';
+  return String(raw).split(/[\n,،;]+/).map(x=>x.trim()).filter(Boolean).slice(0,8);
+}
 function teamName(i){ const c=COLORS[i%COLORS.length];
   /* v63: مفيش أرقام للفرق — اللون هو الاسم */
   const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : (c.n || (LANG==='en'?'Team':'فريق'));
@@ -1758,7 +1753,7 @@ function fairOrder(teams, per){
 
 /* ---------- بناء الخطة ---------- */
 /* v67.4: مراحل ممكن تتقفل من شاشة الإعداد */
-function stageOn(k){ return !(S.stageOff && S.stageOff[k]); }
+function stageOn(k){ return !(S.stageOff && S.stageOff[k]) && !(S.autoOff && S.autoOff[k]); }
 function nextStageIndex(from){
   let i=from;
   while(i<STAGES.length && !stageOn(STAGES[i].k)) i++;
@@ -1772,14 +1767,21 @@ function buildPlan(){
   });
   return plan;
 }
+function shuffleArr(a){
+  const r=a.slice();
+  for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=r[i]; r[i]=r[j]; r[j]=t; }
+  return r;
+}
+/* v67.5: سحب عشوائي من غير تكرار — deck مخلوط لكل نوع، ولو خلص نعيد الخلط بس */
 function questionsFor(stageKey, need){
-  let pool = S.bank.filter(q=>q.t===stageKey);
-  if(!pool.length){
-    // fallback: أي أسئلة متاحة عشان المرحلة ما تبقاش فاضية
-    pool = S.bank.slice();
+  /* v67.8: مرحلة «رفع الإيد» بتسحب من كل الأنواع مخلوطة */
+  const pool = (stageKey==='raise') ? S.bank.slice() : S.bank.filter(q=>q.t===stageKey);
+  if(!pool.length) return [];          /* النوع ده مفيش له أسئلة في الشيت — منعيدش نوع تاني مكانه */
+  const out=[]; let deck=shuffleArr(pool);
+  while(out.length<need){
+    if(!deck.length) deck=shuffleArr(pool);
+    out.push(deck.pop());
   }
-  if(!pool.length) return [];
-  const out=[]; for(let i=0;i<need;i++) out.push(pool[i%pool.length]);
   return out;
 }
 
@@ -1848,11 +1850,14 @@ function rowsToBank(rows){
   return out;
 }
 function assignTypes(list){
-  const order=['fill','why','predict','mcq','press','tie'];
+  const withOpts=['fill','why','predict','mcq','press','tie'];
   let i=0;
   return list.map(q=>{
     if(q.t) return q;
-    const t=order[i%order.length]; i++;
+    /* v67.5: مفيش اختيار من متعدد من غير اختيارات — أي سؤال من غير أ/ب/ج/د يبقى «أكمل» */
+    const hasOpts = q.opts && q.opts.length>=2;
+    if(!hasOpts) return Object.assign({},q,{t:'fill'});
+    const t=withOpts[i%withOpts.length]; i++;
     return Object.assign({},q,{t});
   });
 }
@@ -2104,9 +2109,11 @@ function renderPickRows(){
     return `<div class="pickrow ${on?'':'off'}" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)">
       <button class="stgx ${on?'on':''}" data-off="${st.k}" aria-label="${on?'اقفل المرحلة':'افتح المرحلة'}" title="${on?'اقفل المرحلة':'افتح المرحلة'}">${on?'✕':'＋'}</button>
       <div style="flex:1;font-size:13px;font-weight:700;${on?'':'opacity:.42;text-decoration:line-through'}">${t(st.name)}</div>
-      <div class="seg" style="flex:0 0 auto;padding:3px;${on?'':'opacity:.35;pointer-events:none'}">
+      ${st.k==='raise'
+        ? `<div class="seg" style="flex:0 0 auto;padding:3px;${on?'':'opacity:.35'}"><button class="on" style="font-size:11.5px;padding:7px 11px">الأيدي</button></div>`
+        : `<div class="seg" style="flex:0 0 auto;padding:3px;${on?'':'opacity:.35;pointer-events:none'}">
         ${PICK_METHODS.map(m=>`<button data-s="${st.k}" data-m="${m.k}" class="${cur===m.k?'on':''}" style="font-size:11.5px;padding:7px 11px">${m.t}</button>`).join('')}
-      </div></div>`;
+      </div>`}</div>`;
   }).join('');
   wrap.querySelectorAll('button[data-off]').forEach(b=>{
     b.onclick=()=>{
@@ -2210,13 +2217,27 @@ function renderPicker(){
   zone.innerHTML='';
   /* v50: البلور بس لما المودال يفتح — الكورة على البورد الصافي */
   try{ document.body.classList.toggle('mblur', method!=='ball'); document.body.classList.toggle('pickball', method==='ball'); }catch(e){}
-  if(method==='ball'){
+  if(method==='ball' && !(st && st.k==='raise')){
     const _ballInner = ($('#ball') && $('#ball').innerHTML) || '';
     zone.innerHTML = `<div id="dragZone"><div id="dragBall">${_ballInner}</div>
       <div class="dragHint">اسحبوا الكورة لفوق وسيبيها</div>
       <button class="btn full" id="spinBtn">ارمي الكورة</button></div>`;
     $('#spinBtn').onclick=()=>askTeam('ball');
     try{ wireDragBall(); }catch(e){}
+  } else if(st && st.k==='raise'){
+    const q=currentQ()||{};
+    zone.innerHTML = `<div class="pickerPanel raisePanel">
+      <div class="raiseQ">${esc(q.q||'')}</div>
+      <div class="hint2">مين رفع إيده الأول؟ دوسوا على الفريق</div>
+      <div class="raiseTeams">${Array.from({length:S.teams},(_,i)=>{
+        const c=COLORS[i%COLORS.length];
+        const nm=(S.teamNames&&S.teamNames[i])?String(S.teamNames[i]).slice(0,14):c.n;
+        return `<button class="raiseBtn" data-i="${i}" style="--tc:${c.a};--tc2:${c.b}">${esc(nm)}</button>`;
+      }).join('')}</div></div>`;
+    zone.querySelectorAll('.raiseBtn').forEach(b=>b.onclick=()=>{
+      try{ sfx.pick(); }catch(e){}
+      flowGo('question',{team:Number(b.dataset.i)});
+    });
   } else if(method==='wheel'){
     zone.innerHTML = `<div class="wheelModal" id="wheelModal"><div class="wheelCard">
       <div class="pw"><div class="pin"></div>
@@ -2325,6 +2346,7 @@ function flowGo(next, data){
   if(allowed.indexOf(next)<0){ try{ console.warn('[flow] blocked', FLOW.state, '→', next); }catch(e){} return false; }
   FLOW.state = next; FLOW.seq++; const seq = FLOW.seq;
   try{ document.body.classList.toggle('mblur', ['question','answer','stageIntro','stageEnd','final'].indexOf(next)>=0); }catch(e){}
+  try{ document.body.classList.toggle('stageend', next==='stageEnd'); }catch(e){}
   try{ stopTimer(); }catch(e){}
   if(next==='stageIntro') enterStageIntro(seq);
   else if(next==='picking') enterPicking(seq);
@@ -2335,6 +2357,15 @@ function flowGo(next, data){
   return true;
 }
 function startGame(){
+  /* v67.5: أي نوع مفيش له أسئلة في البنك يتقفل أوتوماتيك بدل ما يعيد أسئلة نوع تاني */
+  S.autoOff = {};
+  try{
+    STAGES.forEach(st=>{
+      if(st.k==='luck') return;
+      if(st.k==='raise'){ if(!S.bank.length) S.autoOff[st.k]=true; return; }   /* رفع الإيد بيسحب من كل الأنواع */
+      if(!S.bank.some(q=>q.t===st.k)) S.autoOff[st.k]=true;
+    });
+  }catch(e){}
   S.plan = buildPlan();
   S.qmap = {};
   STAGES.forEach(st=>{ if(st.k!=='luck') S.qmap[st.k]=questionsFor(st.k, S.plan[st.k].length); });
@@ -2368,8 +2399,23 @@ function enterStageIntro(seq){
   const lines=(R().stage && R().stage[st.k]) || null;
   const go=()=>{ if(FLOW.seq===seq) flowGo('picking'); };
   if(S.stage>0 && sndOn && sayBank('t', 4200)){ setTimeout(go, 4400); return; }
+  showStageTitle(st);
+  try{ stageMusicTune(); }catch(e){}
   if(lines){ roboSay(pick(lines), 3400, 'stage'); setTimeout(go, 2400); return; }
-  go();
+  setTimeout(go, 2300);
+}
+function showStageTitle(st){
+  try{
+    let el=document.getElementById('stageTitle');
+    if(!el){ el=document.createElement('div'); el.id='stageTitle'; document.body.appendChild(el); }
+    const c=(COLORS[(S.stage||0)%COLORS.length]||{a:'#a5b4fc'});
+    el.innerHTML=`<div class="stWrap"><div class="stKick">مرحلة ${arNum((S.stage||0)+1)}</div>
+      <div class="stName" style="color:${c.a};text-shadow:0 0 40px ${c.a}88">${t(st.name)}</div>
+      <div class="stSub">${t(st.sub||'')}</div></div>`;
+    el.classList.add('on');
+    clearTimeout(window.__stT);
+    window.__stT=setTimeout(()=>{ el.classList.remove('on'); }, 2000);
+  }catch(e){}
 }
 function enterPicking(seq){
   S.stage=FLOW.stage; S.qi=FLOW.qi;
@@ -2461,8 +2507,12 @@ function renderPlay(){
   $('#qZone').innerHTML='';
   $('#transZone').classList.add('hidden');
   $('#transZone').innerHTML='';            /* نشيل كارت المرحلة القديم عشان ميفضلش زرار شغّال */
+  try{
+    ['fill','why','predict','mcq','press','tie','raise','luck'].forEach(k=>document.body.classList.remove('stg-'+k));
+    document.body.classList.add('stg-'+st.k);
+  }catch(e){}
   if(st.k==='luck'){ renderLuck(); return; }
-  $('#luckZone').classList.add('hidden');
+  try{ const _lz=document.getElementById('luckZone'); if(_lz) _lz.classList.add('hidden'); }catch(e){}
   $('#board').classList.remove('hidden');
   $('#pickZone').classList.remove('hidden');
   renderTiles();
@@ -2691,22 +2741,29 @@ function askTeam(method, cardEl){
     if(!card) return;
     const chest=card.querySelector('.chest3');
     chest.style.setProperty('--glow',c.a);
+    card.style.setProperty('--glow',c.a);   /* v67.4: الهالة بتاخد لون الفريق اللي فتح الصندوق */
     card.style.setProperty('--tc',c.a); card.style.setProperty('--tc2',c.b);
+    /* v67.4: إطار الصندوق نفسه + هالته بلون الفريق */
+    card.style.borderColor=c.a;
+    card.style.boxShadow='0 0 0 2px '+c.a+', 0 0 38px 6px '+c.a+'99';
+    try{ const grid=document.getElementById('boxgrid'); if(grid) grid.style.setProperty('--glow',c.a); }catch(e){}
     card.style.transform='translateY(-4px)';
     sfx.warn();
     setTimeout(()=>{
       chest.classList.add('open');
       try{ sfx.chestOpen(); }catch(e){}
       $$('#boxgrid .tbox3').forEach(x=>{ if(x!==card) x.classList.add('gone'); });
-      const nm=(S.teamNames&&S.teamNames[team])?String(S.teamNames[team]).slice(0,14):c.n;
+      /* v67.4: الاسم المعروض اسم فريق مش طالب */
+      const nm='فريق '+((S.teamNames&&S.teamNames[team])?String(S.teamNames[team]).slice(0,14):String(team+1));
       let banner=document.getElementById('boxReveal');
       if(!banner){ banner=document.createElement('div'); banner.id='boxReveal'; banner.className='boxReveal';
         const grid=document.getElementById('boxgrid'); if(grid&&grid.parentNode) grid.parentNode.insertBefore(banner, grid); }
-      banner.innerHTML=`<span style="color:${c.a}">دور ${esc(nm)}</span>`;
+      const _mm=teamMembers(team);
+      banner.innerHTML=`<span style="color:${c.a}">دور ${esc(nm)}</span>`+(_mm.length?`<div class="boxMem">${_mm.map(esc).join(' · ')}</div>`:'');
       banner.classList.add('on');
       const tiles=tileEls();
       tiles.forEach((t,i)=>{ t.classList.toggle('win', i===team); if(i!==team) t.classList.add('dim'); });
-      try{ roboSay('دور '+nm+'!', 2400); }catch(e){}
+      try{ roboSay('دور '+nm+'!', 2400); showRobo('دور '+nm+'!', 2400); }catch(e){}
       setTimeout(()=>flowGo('question',{team:team}), 1700);
     }, 420);
     return;
@@ -2759,6 +2816,23 @@ function cardsHTML(team){
     }).join('')}</div>`;
 }
 
+function placeRoboMid(){
+  try{
+    const lay=document.querySelector('.roboLayer'); if(!lay) return;
+    if(window.innerWidth<901 || !document.body.classList.contains('playing')){ lay.style.cssText=''; return; }
+    const imp=(k,v)=>lay.style.setProperty(k,v,'important');
+    imp('position','fixed'); imp('left','10px'); imp('right','auto'); imp('top','42%');
+    imp('bottom','auto'); imp('transform','translateY(-50%)'); imp('margin','0'); imp('z-index','7');
+    imp('width','auto'); imp('justify-content','flex-start');
+    const img=lay.querySelector('.roboImg');
+    if(img){ img.style.setProperty('width','128px','important'); img.style.setProperty('height','128px','important'); }
+    const box=lay.querySelector('.roboBox'); if(box) box.style.setProperty('max-width','min(42vw,520px)','important');
+    const tiles=document.getElementById('playTiles');
+    if(tiles) tiles.style.setProperty('padding-inline-start','164px','important');
+  }catch(e){}
+}
+window.addEventListener('resize', ()=>{ try{ placeRoboMid(); }catch(e){} });
+
 function fitQuestionCard(){
   try{
     const zone=$('#qZone'); if(!zone) return;
@@ -2779,7 +2853,10 @@ function showQuestion(team){
   FLOW.team = team; S.stage = FLOW.stage; S.qi = FLOW.qi;
   try{ const sb=$('#spinBtn'); if(sb){ sb.disabled=false; sb.textContent=t('ارمي الكورة'); } }catch(e){}
   const st=STAGES[S.stage], q=currentQ();
+  try{ ['fill','why','predict','mcq','press','tie','raise','luck'].forEach(k=>document.body.classList.remove('stg-'+k));
+       document.body.classList.add('stg-'+st.k); }catch(e){}
   const c=COLORS[team%COLORS.length];
+  try{ const _st=document.getElementById('stageTitle'); if(_st) _st.classList.remove('on'); }catch(e){}
   const zone=$('#qZone');
   zone.classList.remove('hidden');
   document.body.classList.add('qopen');
@@ -2792,9 +2869,10 @@ function showQuestion(team){
   const _qsec = stageSecOf(st.k);
   const timerHtml = _qsec ? `<div class="tring" id="tring"><div class="num" id="tnum">${_qsec}</div>
       <div class="bar"><i id="tbar" style="width:100%"></i></div></div>` : '';
-  zone.innerHTML = `<div class="qcard neon" style="border:2px solid ${c.a};box-shadow:0 0 0 1px ${c.a}, 0 0 28px ${c.a}77, inset 0 0 46px ${c.a}22, 0 26px 70px -30px #000">
-      <div class="qhead"><div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div>${timerHtml}<div class="qnum" style="color:${c.a}">${S.qi+1}</div></div>
-      <div class="qtext" data-raw>${bidiFix(esc(q.q)).replace(/\.\.\.|…/g,'<span class="qblank">…</span>')}</div>
+  zone.innerHTML = `<div class="qcard neon q-t-${st.k}" data-t="${st.k}" style="border:2px solid ${c.a};box-shadow:0 0 0 1px ${c.a}, 0 0 28px ${c.a}77, inset 0 0 46px ${c.a}22, 0 26px 70px -30px #000">
+      <div class="qhead"><div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div><div class="qtype" title="${esc(t(st.name))}">${esc(t(st.name))}</div>${timerHtml}<div class="qnum" style="color:${c.a}">${S.qi+1}</div></div>
+      ${(()=>{const mm=teamMembers(team); return mm.length?`<div class="qmem">${mm.map(esc).join(' · ')}</div>`:'';})()}
+      <div class="qtext" data-raw>${bidiFix(esc(q.q)).replace(/\.\.\.|…/g,'<span class="qblank">؟</span>')}</div>
       ${optsHtml}
       <div id="ansBox"></div>
       <div class="acts ansacts">
@@ -2826,7 +2904,7 @@ function showQuestion(team){
     if(FLOW.state!=='question') return;
     try{ sfx.pick && sfx.pick(); }catch(e){}
     try{ revealAnswer(currentQ(), null); }catch(e){}
-    toast(t('اتخطى السؤال — من غير نقط'), 1600);
+    toast(t('اتخطى السؤال — من غير XP'), 1600);
     nextQ();
   };
   if($('#passBtn')) $('#passBtn').onclick=()=>{
@@ -2834,15 +2912,16 @@ function showQuestion(team){
     S.pass[team]=0; save();                          /* كارت الإعفاء مرة واحدة في المسابقة */
     const _pts=ptsNow();
     try{ revealAnswer(currentQ(), true); }catch(e){}
-    toast('🛡️ إعفاء: '+teamName(team)+' خد '+_pts+' نقطة من غير إجابة', 2800);
-    try{ roboSay('🛡️ '+teamName(team)+' اتعفى من السؤال وخد النقطة كاملة!', 3000, 'pass'); }catch(e){}
+    toast('🛡️ إعفاء: '+teamName(team)+' خد '+_pts+' XP من غير إجابة', 2800);
+    try{ roboSay('🛡️ '+teamName(team)+' اتعفى من السؤال وخد الـXP كامل!', 3000, 'pass'); }catch(e){}
     score(team, _pts, true);
   };
   if($('#okBtn')) $('#okBtn').onclick=()=>score(team, ptsNow(), true);
   if($('#noBtn')) $('#noBtn').onclick=()=>score(team, ptsNow(), false);
   $('#revBtn').onclick=()=>{ if(sndOn && !q._noAnsSaid){ q._noAnsSaid=true; if(!playVoice('noAnswer')) roboSay(pick(R().noAnswer),3000); } revealAnswer(q,null); };
   $$('#qZone .hcard').forEach(b=>{ b.onclick=()=>useCard(team, b.dataset.c); });
-  fitQuestionCard();                       /* v67.4: الكارت يدخل الشاشة من غير سكرول */
+  fitQuestionCard();
+  placeRoboMid();                       /* v67.4: الكارت يدخل الشاشة من غير سكرول */
   setTimeout(fitQuestionCard, 60);
   setTimeout(maybeFunComment, 2200);
   try{
@@ -2884,7 +2963,8 @@ function useCard(team,k){
   }
   if(k==='new'){
     /* v67.2: نفس نوع السؤال بس. لو مفيش بديل، الكارت مايتحرقش */
-    const alt=S.bank.filter(x=>x.t===st.k && x!==currentQ());
+    const _used={}; (S.qmap[st.k]||[]).forEach((q,i)=>{ if(i!==S.qi) _used[S.bank.indexOf(q)]=1; });
+    const alt=S.bank.filter((x,xi)=>x.t===st.k && x!==currentQ() && !_used[xi]);
     if(!alt.length){ roboSay(pick(R().noMore),3600,'card'); return; }
     cd[k]=false; S.dbl=false; save(); powerFlash('card',team);
     S.qmap[st.k][S.qi]=alt[Math.floor(Math.random()*alt.length)];
@@ -2945,7 +3025,7 @@ function score(team, pts, ok){
     S.scores[team]=(S.scores[team]||0)+pts;
     S.stars = S.stars || []; S.stars[team]=(S.stars[team]||0)+1;
     sfx.right(); sfx.ding();
-    /* اختيار جملة روبـو: كارت جديد اتفتح > جملة النقطة > جملة الفريق بلونه */
+    /* اختيار جملة روبـو: كارت جديد اتفتح > جملة الـXP > جملة الفريق بلونه */
     const rnd=Math.random();
     if(rnd<0.06 && sndOn){
       showRobo(VOICE_TEXT.song, 5200); playVoiceFile(SONG_VOICE);
@@ -2991,23 +3071,16 @@ function showSkipBtn(){
   const b=document.createElement('button');
   b.id='skipBtn'; b.className='btn';
   b.style.cssText='width:100%;margin-top:10px;font-size:14px;font-weight:800;padding:13px;background:linear-gradient(135deg,#3b2a1c,#241a12);color:#ffd9a8;border:1.5px dashed rgba(255,190,120,.6);box-shadow:none';
-  b.textContent='⏭ تخطي السؤال — من غير نقط';
+  b.textContent='⏭ تخطي السؤال — من غير XP';
   b.onclick=()=>{ try{ sfx.pick && sfx.pick(); }catch(e){} nextQ(); };
   card.appendChild(b);
 }
 function startTimer(sec){
-  stopTimer(); S._waitSang=false; timerLeft=sec; timerTotal=sec; paintTimer();
+  stopTimer(); S._waitSang=false; S._warn5=false; timerLeft=sec; timerTotal=sec; paintTimer();
   timerH=setInterval(()=>{
     timerLeft--; paintTimer();
-    if(timerLeft===Math.ceil(sec/2) && !S._waitSang && sndOn && Math.random()<0.45){
-      S._waitSang=true;
-      if(!sayBank('m', 3800)){
-        const wi=Math.floor(Math.random()*WAIT_SONG.length);
-        showRobo(WAIT_TEXT[wi], 4200);
-        playVoiceFile(WAIT_SONG[wi]);
-      }
-    }
-    if(timerLeft===10 && sec>12){ sfx.warn(); roboSay(pick(R().warn10),2400,'warn10'); }
+    /* v67.4: روبو ساكت وسط السؤال — نداء واحد بس في آخر 5 ثواني */
+    if(timerLeft===5 && sec>6 && !S._warn5){ S._warn5=true; sfx.warn(); roboSay(pick(R().warn10),2400,'warn10'); }
     if(timerLeft<=5 && timerLeft>0) sfx.tick();
     if(timerLeft<=0){
       stopTimer(); const q=currentQ(); revealAnswer(q,null);
@@ -3053,10 +3126,10 @@ function enterStageEnd(seq){
   const tie = champs.length>1;
   const nmOf=i=>((COLORS[i%COLORS.length]||{}).n||'');
   const head = tie
-    ? (t('تعادل!')+' '+champs.map(i=>nmOf(i)).join(' و')+' '+t('عندهم نفس النقط'))
+    ? (t('تعادل!')+' '+champs.map(i=>nmOf(i)).join(' و')+' '+t('عندهم نفس الـXP'))
     : (nmOf(champs[0])+' '+t('فاز بالمرحلة')+' '+t(st.name)+'!');
   const rankOf = v => 1 + order.filter(x=>x.s>v).length;
-  const ptsLine = order.map(o=>nmOf(o.i)+': '+numTxt(o.s)+' '+t('نقطة')).join(' · ');
+  const ptsLine = order.map(o=>nmOf(o.i)+': '+numTxt(o.s)+' XP').join(' · ');
   z.innerHTML=`<div class="card stagetrans">
       <div class="big">${head}</div>
       <div class="sm">${ptsLine}</div>
@@ -3069,6 +3142,7 @@ function enterStageEnd(seq){
       }).join('')}</div>
       <button class="btn full" id="nextStageBtn" style="margin-top:16px">${t('المرحلة اللي بعدها')}</button>
     </div>`;
+  fitStageTrans();
   try{ confettiWave(2.4); roboThrow(); }catch(e){}
   /* v66.2: في التعادل مفيش صوت فريق واحد — روبو بيقول التعادل بالكلام */
   try{ if(sndOn && !tie) playVoiceFile(STAGE_WIN_VOICE[champs[0]%STAGE_WIN_VOICE.length]); }catch(e){}
@@ -3076,9 +3150,21 @@ function enterStageEnd(seq){
   try{
     const _n=champs.map(i=>nmOf(i)).join(' و').replace(/ و /g,' و');
     roboSay(tie ? ('تعادل! '+_n) : (_n+' فازوا بمرحلة '+t(st.name)+'!'), 3800);
-    roboCenter(3200);
+    /* v67.4: روبو مش بيتنطط فوق لوحة نهاية المرحلة */
   }catch(e){}
   $('#nextStageBtn').onclick=()=>{ sfx.pick(); S.stageBase=S.scores.slice(); flowGo('stageIntro'); };
+}
+
+function fitStageTrans(){
+  try{
+    const z=document.getElementById('transZone'); if(!z) return;
+    const card=z.querySelector('.card'); if(!card) return;
+    card.style.zoom='1';
+    let k=1;
+    for(let i=0;i<14 && (card.scrollHeight*k > z.clientHeight-32 || card.offsetWidth*k > z.clientWidth-32); i++){
+      k=Math.max(0.55, k-0.04); card.style.zoom=String(k);
+    }
+  }catch(e){}
 }
 
 /* ---------- عجلة الحظ ---------- */
@@ -3149,7 +3235,7 @@ function endGame(){
   const medal=r=>["🥇","🥈","🥉"][r-1] || String(r);
   $('#endWin').innerHTML = tie
     ? `<div style="font-size:25px;font-weight:800">${t('تعادل!')}</div>
-       <div style="font-size:17px;font-weight:700;opacity:.92;margin-top:6px;line-height:1.6">${champs.map(r=>teamName(r.i)).join(' + ')} ${t('عندهم نفس النقط')} <span class="tnum">(${champs[0].s})</span></div>`
+       <div style="font-size:17px;font-weight:700;opacity:.92;margin-top:6px;line-height:1.6">${champs.map(r=>teamName(r.i)).join(' + ')} ${t('عندهم نفس الـXP')} <span class="tnum">(${champs[0].s})</span></div>`
     : `${t('مبروك')} ${teamName(rows[0].i)} <span class="trophy" style="--tc:${COLORS[rows[0].i%COLORS.length].a}">🏆</span>`;
   $('#podium').innerHTML = rows.map(r=>{
     const c=COLORS[r.i%COLORS.length];
@@ -3190,18 +3276,19 @@ function endGame(){
   }
 }
 function speakText(text){
-  try{
-    if(!sndOn || !('speechSynthesis' in window)) return false;
-    const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^ar/i.test(v.lang));
-    if(!vs.length) return false;
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(String(text).replace(/<[^>]*>/g,'').trim());
-    u.lang=vs[0].lang; u.voice=vs[0]; u.rate=.95; u.pitch=1.05; u.volume=1;
-    speechSynthesis.speak(u);
-    return true;
-  }catch(e){ return false; }
+  /* v67.9: اتشال — مفيش أي كلام بصوت المتصفح في اللعبة */
+  return false;
 }
 let musicEl=null, musicOn=true;
+function stageMusicTune(){
+  try{
+    if(!musicEl) return;
+    const k=(STAGES[S.stage]||{}).k||'fill';
+    const rate={fill:1.0, why:0.92, predict:1.06, mcq:1.12, press:1.2, tie:1.16, raise:0.96, luck:1.0}[k]||1.0;
+    musicEl.playbackRate=rate;
+    musicEl.volume=0.12;
+  }catch(e){}
+}
 function startMusic(){
   try{
     if(!musicOn) return;
@@ -3297,20 +3384,7 @@ function introSpeak(){
         try{ if(curVoice){ curVoice.addEventListener('ended', stopMouth, {once:true}); } }catch(e){}
       }
     }catch(e){}
-    if(!spoken){
-      try{
-        if(sndOn && 'speechSynthesis' in window){
-          const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^ar/i.test(v.lang));
-          if(vs.length){
-            speechSynthesis.cancel();
-            const u=new SpeechSynthesisUtterance(line);
-            u.lang=vs[0].lang; u.voice=vs[0]; u.rate=.95; u.pitch=1.1; u.volume=1;
-            u.onend=stopMouth; u.onerror=stopMouth;
-            speechSynthesis.speak(u); spoken=true;
-          }
-        }
-      }catch(e){}
-    }
+    /* v67.9: مفيش صوت متصفح — لو التسجيل مش موجود، النص يظهر بس */
     setTimeout(stopMouth, spoken?3600:3600);
   }, 720);
 }
@@ -3578,8 +3652,8 @@ function flashTeam(team){
   }catch(e){}
 }
 const POWER_CARDS = {
-  p1 :{art:'card-pts.webp',  label:'+1 نقطة',   nc:'#ffd60a', ng:'rgba(255,214,10,.55)', ni:'rgba(255,214,10,.10)', nb:'rgba(255,214,10,.85)', nt:'#ffe98a', ink:'#2a2205'},
-  p2 :{art:'card-pts.webp',  label:'+2 نقطة',   nc:'#ffd60a', ng:'rgba(255,214,10,.55)', ni:'rgba(255,214,10,.10)', nb:'rgba(255,214,10,.85)', nt:'#ffe98a', ink:'#2a2205'},
+  p1 :{art:'card-pts.webp',  label:'+1 XP',   nc:'#ffd60a', ng:'rgba(255,214,10,.55)', ni:'rgba(255,214,10,.10)', nb:'rgba(255,214,10,.85)', nt:'#ffe98a', ink:'#2a2205'},
+  p2 :{art:'card-pts.webp',  label:'+2 XP',   nc:'#ffd60a', ng:'rgba(255,214,10,.55)', ni:'rgba(255,214,10,.10)', nb:'rgba(255,214,10,.85)', nt:'#ffe98a', ink:'#2a2205'},
   card:{art:'card-swap.webp',label:'بدل السؤال',nc:'#0a84ff', ng:'rgba(10,132,255,.6)',  ni:'rgba(10,132,255,.12)',  nb:'rgba(10,132,255,.9)',  nt:'#8fc4ff', ink:'#04101f'},
   time:{art:'card-time.webp',label:'+15 ثانية', nc:'#38e1d0', ng:'rgba(56,225,208,.5)',  ni:'rgba(56,225,208,.10)',  nb:'rgba(56,225,208,.85)', nt:'#7fe3d8', ink:'#04101f'},
   xp  :{art:'card-xp.webp',  label:'XP مضاعف', nc:'#ffd60a', ng:'rgba(255,214,10,.55)', ni:'rgba(255,214,10,.10)', nb:'rgba(191,90,242,.9)',  nt:'#ffe98a', ink:'#2a2205'}
@@ -3612,8 +3686,8 @@ function showGift(team, done){
   const P={
     card:{ic:'🎟️', nm:'كارت بدّل السؤال', ds:'كارت جديد يبدّل السؤال بسؤال تاني', color:'#a5b4fc'},
     skip:{ic:'🛡️', nm:'إعفاء من السؤال', ds:'الفريق مش هيتسأل السؤال الجاي', color:'#6ee7b7'},
-    p1  :{ic:'⭐', nm:'\u200E+1 نقطة\u200E', ds:'نقطة زيادة على طول للفريق', color:'#fbbf24'},
-    p2  :{ic:'🌟', nm:'\u200E+2 نقطة\u200E', ds:'نقطتين زيادة على طول للفريق', color:'#f59e0b'}
+    p1  :{ic:'⭐', nm:'\u200E+1 XP\u200E', ds:'XP زيادة على طول للفريق', color:'#fbbf24'},
+    p2  :{ic:'🌟', nm:'\u200E+2 XP\u200E', ds:'2 XP زيادة على طول للفريق', color:'#f59e0b'}
   }[prize];
   let w=document.getElementById('giftWrap');
   if(!w){ w=document.createElement('div'); w.id='giftWrap'; document.body.appendChild(w); }
@@ -3651,9 +3725,9 @@ function showGift(team, done){
       /* v63: نوضّح الجايزة راحت فين */
       const dest = (prize==='card') ? ('اتضاف كارت جديد '+liName(nm)+' — في شريط الكروت تحت')
                  : (prize==='skip') ? ('الإعفاء محفوظ '+liName(nm)+' — بيستخدمه في السؤال الجاي')
-                 : ('النقط اتضافت '+liName(nm)+' — شوفوا الكارت بتاعهم');
+                 : ('الـXP اتضاف '+liName(nm)+' — شوفوا الكارت بتاعهم');
       where.innerHTML = `<span style="color:${c.a}">${esc(dest)}</span>`;
-      try{ roboSay('هدية '+liName(nm)+'!', 2600); }catch(e){}
+      /* v67.4: شيلنا نداء الهدية بالاسم — الهدية مش بتنادي على فريق */
     }, 620);
   };
   box.style.cursor='pointer';
@@ -3675,7 +3749,7 @@ function applyPrize(team, prize){
     const add = prize==='p1'?1:2;
     S.scores[team]=(S.scores[team]||0)+add;
     try{ renderScores(); renderTiles(); }catch(e){}
-    toast('+'+add+' نقطة '+liName(nm), 2400);
+    toast('+'+add+' XP '+liName(nm), 2400);
   }else{
     S.pass = S.pass||{};
     if((S.pass[team]||0) < 1){
@@ -3689,7 +3763,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v67.4';
+window.BUILD='v68.2';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -4040,6 +4114,99 @@ body.playing.pickball .roboBubble{bottom:auto !important;top:calc(100% + 6px) !i
   background:linear-gradient(160deg,rgba(148,163,184,.22),rgba(100,116,139,.16));
   border:1.5px solid rgba(203,213,225,.45);color:#e2e8f0;padding:0 18px}
 @media(max-width:900px){ .acts .btn.skipbig{height:104px;min-width:104px;font-size:18px} }
+/* v67.4: الاختيار المحدد في صفوف طريقة اللعب يبان فوراً */
+#pickRows .seg button{opacity:.5;background:rgba(255,255,255,.045) !important;
+  color:#b9c2d6 !important;border-color:rgba(255,255,255,.12) !important;font-weight:700 !important}
+#pickRows .seg button.on{opacity:1 !important;
+  background:linear-gradient(135deg,#8b5cf6,#c026d3) !important;color:#fff !important;
+  border-color:#fff !important;font-weight:900 !important;
+  box-shadow:0 0 0 2px rgba(255,255,255,.9),0 8px 20px rgba(192,38,211,.55) !important}
+#pickRows .seg button.on::before{content:'✓ ';font-weight:900}
+/* v67.4: لوحة نهاية المرحلة أكبر على اللابتوب */
+@media(min-width:901px){
+  #transZone .card{max-width:720px !important}
+  .stagetrans{padding:34px 26px 30px !important}
+  .stagetrans .big{font-size:44px !important;line-height:1.35 !important;margin-bottom:14px !important}
+  .stagetrans .sm{font-size:17px !important;margin-bottom:24px !important;opacity:.72 !important}
+  .stagetrans .prow{padding:18px 22px !important;border-radius:22px !important;gap:16px !important;margin-bottom:10px !important}
+  .stagetrans .prow .nm b{font-size:24px !important}
+  .stagetrans .prow .pts{font-size:27px !important}
+  .stagetrans .medal{font-size:32px !important;width:46px !important;flex:0 0 46px !important}
+  .stagetrans .prow span[style*="width:10px"]{width:14px !important;height:34px !important}
+  #nextStageBtn{margin-top:24px !important;font-size:21px !important;padding:19px 20px !important;border-radius:18px !important}
+}
+@media(min-width:901px){
+  .stagetrans .prow .nm{text-align:right}
+  .stagetrans .prow .nm b{display:inline-block}
+}
+body.stageend .roboLayer{display:none !important}
+.qmem{font-size:12.5px;line-height:1.45;opacity:.78;color:#cbd5e1;margin:-4px 0 8px;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.boxMem{font-size:13.5px;line-height:1.5;opacity:.8;color:#cbd5e1;margin-top:6px;font-weight:700}
+/* v67.7: بادج نوع السؤال على الكارت */
+.qtype{font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);color:#e6ecff;
+  white-space:nowrap;line-height:1;flex:0 0 auto}
+@media(max-width:900px){ .qtype{font-size:11px;padding:4px 8px} }
+/* v67.7: كارت السؤال وصناديق الهدايا في نص الشاشة بالظبط على اللابتوب */
+@media(min-width:901px){
+  body.playing #qZone{position:fixed !important;left:50% !important;top:50% !important;
+    right:auto !important;bottom:auto !important;transform:translate(-50%,-50%) !important;
+    max-height:86dvh !important;width:min(840px,74vw) !important;overflow:auto !important;margin:0 !important}
+  body.playing #pickZone .pickerPanel{position:fixed !important;left:50% !important;top:50% !important;
+    right:auto !important;bottom:auto !important;transform:translate(-50%,-50%) !important;
+    width:min(900px,82vw) !important;max-width:900px !important;max-height:86dvh !important;
+    overflow:auto !important;padding:20px 26px !important;margin:0 !important;height:auto !important;min-height:0 !important}
+  body.playing #pickZone .boxgrid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr)) !important;
+    gap:20px !important;max-width:none !important}
+  body.playing #pickZone .tbox3{max-width:260px !important}
+  body.playing #pickZone .chest3{--w:152px !important;--h:82px !important;--d:104px !important;--lh:30px !important}
+  body.playing #pickZone .pickerPanel .hint2{font-size:14px !important;margin:0 0 14px !important}
+}
+/* v67.8: مرحلة رفع الإيد */
+body.stg-raise{--raise:#10b981}
+body.stg-raise #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(16,185,129,.16),transparent 62%)}
+.raisePanel{text-align:center}
+.raiseQ{font-size:26px;font-weight:800;line-height:1.5;margin:6px 0 12px;color:#eafff7}
+.raiseTeams{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:6px}
+.raiseBtn{font-size:19px;font-weight:900;padding:16px 26px;border-radius:18px;cursor:pointer;
+  color:#fff;background:linear-gradient(135deg,var(--tc),var(--tc2));border:2px solid rgba(255,255,255,.55);
+  box-shadow:0 10px 28px -10px var(--tc),0 0 0 3px rgba(255,255,255,.06);transition:transform .12s}
+.raiseBtn:hover{transform:translateY(-2px) scale(1.02)}
+.raiseBtn:active{transform:scale(.97)}
+@media(min-width:901px){ .raiseQ{font-size:30px} }
+/* ===== v68: هوية بصرية مختلفة لكل مرحلة ونوع ===== */
+.qkick{font-size:15px;font-weight:900;letter-spacing:.2px;opacity:.85;margin:2px 0 8px;text-align:center}
+.qcard.q-t-why .qkick{font-size:30px;font-weight:900;opacity:1;margin:6px 0 10px;color:#fbbf24}
+.qcard.q-t-predict .qkick{color:#38bdf8}
+.qcard.q-t-fill .qkick{color:#34d399}
+.qcard.q-t-mcq .qkick{color:#c084fc}
+.qblank{display:inline-block;min-width:120px;padding:0 10px;border-bottom:4px solid currentColor;
+  background:rgba(255,255,255,.10);border-radius:8px;font-weight:900}
+.qcard.q-t-fill .qblank{background:rgba(52,211,153,.22);border-bottom-color:#34d399}
+.qcard.q-t-predict .qtext{background:rgba(56,189,248,.08);border:1px dashed rgba(56,189,248,.55);
+  border-radius:18px;padding:16px 18px}
+.qcard.q-t-why .qtext{border-inline-start:5px solid #fbbf24;padding-inline-start:16px;border-radius:6px}
+.qcard.q-t-mcq .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qcard.q-t-tie{border-style:double !important;border-width:4px !important}
+.qcard.q-t-press{outline:2px dashed rgba(239,68,68,.55);outline-offset:6px}
+/* خلفيات المراحل */
+body.stg-fill #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(16,185,129,.16),transparent 62%)}
+body.stg-why #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(251,191,36,.15),transparent 62%)}
+body.stg-predict #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(56,189,248,.16),transparent 62%)}
+body.stg-mcq #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(192,132,252,.16),transparent 62%)}
+body.stg-press #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(239,68,68,.16),transparent 62%)}
+body.stg-tie #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(244,114,182,.16),transparent 62%)}
+/* كارت عنوان المرحلة */
+#stageTitle{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;pointer-events:none;
+  background:rgba(6,4,12,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .35s}
+#stageTitle.on{opacity:1}
+#stageTitle .stWrap{text-align:center;transform:scale(.94);transition:transform .45s cubic-bezier(.2,.9,.3,1.3)}
+#stageTitle.on .stWrap{transform:scale(1)}
+#stageTitle .stKick{font-size:16px;font-weight:800;opacity:.7;letter-spacing:3px}
+#stageTitle .stName{font-size:64px;font-weight:900;line-height:1.2;margin:8px 0 6px}
+#stageTitle .stSub{font-size:19px;opacity:.75}
+@media(max-width:900px){ #stageTitle .stName{font-size:38px} }
 </style>
 
 <div class="roboLayer">
