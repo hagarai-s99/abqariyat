@@ -165,6 +165,10 @@ body.qopen .roboLayer{display:none}
 
 /* ---------- timer ---------- */
 .qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.qhead .qnum{flex:0 0 auto;font-size:30px;font-weight:900;line-height:1;opacity:.95;letter-spacing:-1px}
+@media(max-width:430px){ .qhead .qnum{font-size:27px} }
+/* v66.6: كارت السؤال النيون — نفس الشكل اللي اختارته */
+.qcard.neon{border-radius:26px}
 .qhead .qtag{margin:0}
 .qhead .tring{flex:1;min-width:0;margin-top:0}
 .tring{display:flex;align-items:center;gap:10px;margin-top:14px}
@@ -2714,8 +2718,8 @@ function showQuestion(team){
   const _qsec = stageSecOf(st.k);
   const timerHtml = _qsec ? `<div class="tring" id="tring"><div class="num" id="tnum">${_qsec}</div>
       <div class="bar"><i id="tbar" style="width:100%"></i></div></div>` : '';
-  zone.innerHTML = `<div class="qcard" style="border-color:${c.a}66;box-shadow:0 26px 70px -30px ${c.a}88">
-      <div class="qhead"><div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div>${timerHtml}</div>
+  zone.innerHTML = `<div class="qcard neon" style="border:2px solid ${c.a};box-shadow:0 0 0 1px ${c.a}, 0 0 28px ${c.a}77, inset 0 0 46px ${c.a}22, 0 26px 70px -30px #000">
+      <div class="qhead"><div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div>${timerHtml}<div class="qnum" style="color:${c.a}">${S.qi+1}</div></div>
       <div class="qtext" data-raw>${bidiFix(esc(q.q)).replace(/\.\.\.|…/g,'<span class="qblank">…</span>')}</div>
       ${optsHtml}
       <div id="ansBox"></div>
@@ -3546,7 +3550,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v66.5';
+window.BUILD='v66.6';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
