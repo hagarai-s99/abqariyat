@@ -165,7 +165,7 @@ body.qopen .roboLayer{display:none}
 
 /* ---------- timer ---------- */
 .qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-.qhead .qnum{flex:0 0 auto;font-size:30px;font-weight:900;line-height:1;opacity:.95;letter-spacing:-1px}
+.qhead .qnum{flex:0 0 auto;font-size:30px;font-weight:900;line-height:1.15;opacity:.95;letter-spacing:-1px}
 @media(max-width:430px){ .qhead .qnum{font-size:27px} }
 /* v66.6: كارت السؤال النيون — نفس الشكل اللي اختارته */
 .qcard.neon{border-radius:26px}
@@ -2297,6 +2297,7 @@ function startGame(){
   stopMusic();
   S.cards = Array.from({length:S.teams},()=>({new:false,time:false,double:false}));
   S.answered = Array.from({length:S.teams},()=>0);
+  S.pass = {}; S.bcard = {};                      /* v67: مفيش إعفاء أو خانة مفتوحة من لعبة قديمة */
   S.stars = Array.from({length:S.teams},()=>0);
   S.scores = Array.from({length:S.teams},()=>0);
   S.stageBase = Array.from({length:S.teams},()=>0);
@@ -2682,11 +2683,13 @@ function cardsHTML(team){
   const cd = S.cards[team] || (S.cards[team]={new:true,time:true,double:true});
   const ans = (S.answered && S.answered[team]) || 0;
   const every = Math.max(1, Number(S.unlockEvery)||4);
-  const unlocked = Math.min(3, Math.floor(ans/every) + ((S.bcard&&S.bcard[team])||0));
+  const timed = !!st.sec;                       /* v66.9: كارت +15 بيتشال خالص على الأسئلة غير الموقّتة */
+  const defs = CARD_DEFS.filter(d=> !(d.k==='time' && !timed));
+  const unlocked = Math.min(defs.length, Math.floor(ans/every) + ((S.bcard&&S.bcard[team])||0));
   const passN = (S.pass&&S.pass[team])||0;
   const passChip = passN ? `<span class="giftChip">🛡️ إعفاء ×${passN}</span>` : '';
   return `<div class="cardsLbl">${t('كروت روبو')} · ${teamName(team)}${passChip}</div>
-    <div class="cardsRow">${CARD_DEFS.map((d,ci)=>{
+    <div class="cardsRow">${defs.map((d,ci)=>{
       const used = cd[d.k]===false;
       const off  = (d.k==='time' && !st.sec);
       const locked = ci >= unlocked;
@@ -2724,7 +2727,7 @@ function showQuestion(team){
       <div class="qtext" data-raw>${bidiFix(esc(q.q)).replace(/\.\.\.|…/g,'<span class="qblank">…</span>')}</div>
       ${optsHtml}
       <div id="ansBox"></div>
-      ${(q.opts&&q.opts.length)?'':`<div class="acts ansacts">
+      ${(q.opts&&q.opts.length&&findCorrectIndex(q)>=0)?'':`<div class="acts ansacts">
         <button class="btn ok bigbtn" id="okBtn" aria-label="صح">✓</button>
         <button class="btn no bigbtn" id="noBtn" aria-label="غلط">✕</button>
       </div>`}
@@ -2781,21 +2784,27 @@ function useCard(team,k){
   const cd=S.cards[team]||(S.cards[team]={new:true,time:true,double:true});
   if(cd[k]===false){ roboSay(pick(R().noCards)); return; }
   if(k==='time'){
+    if(FLOW.state!=='question') return;
     if(!st.sec){ roboSay(pick(R().timeOnly)); return; }
+    if(!timerH){ roboSay(pick(R().timeOnly)); return; }   /* v67: المؤقت واقف — الكارت مايتحرقش */
     cd[k]=false; timerLeft+=15; timerTotal+=15; paintTimer(); sfx.pick(); save(); powerFlash('time',team);
     const btn=document.querySelector('#qZone .hcard[data-c="time"]'); if(btn) btn.classList.add('used');
     roboSay(pick(R().cardTime),4200,'card'); return;
   }
   if(k==='double'){
+    if(FLOW.state!=='question') return;
     if(S.dbl){ roboSay(pick(R().cardDouble)); return; }
     cd[k]=false; S.dbl=true; save(); sfx.pick(); powerFlash('xp',team);
-    const tag=$('#qTag'); if(tag) tag.textContent=`${teamName(team)} · ${ptsLabel(ptsNow())}`;
+    const tag=$('#qTag');
+    if(tag){ const c2=COLORS[team%COLORS.length]; tag.style.background=c2.a+'33'; tag.style.color=c2.a;
+      tag.textContent=`${teamName(team)} · ${ptsLabel(ptsNow())}`; }
     const b2=document.querySelector('#qZone .hcard[data-c="double"]'); if(b2) b2.classList.add('used');
     const ok=$('#okBtn'); if(ok) ok.textContent=t('صح')+' +'+ptsNow()+' XP';
     roboSay(pick(R().cardDouble),4200,'card'); return;
   }
   if(k==='new'){
-    const alt=S.bank.filter(x=>x.t===st.k && x!==currentQ());
+    let alt=S.bank.filter(x=>x.t===st.k && x!==currentQ());
+    if(!alt.length) alt=S.bank.filter(x=>x!==currentQ());   /* v67: نفس fallback بتاع questionsFor */
     if(!alt.length){ roboSay(pick(R().noMore),3600,'card'); return; }
     cd[k]=false; S.dbl=false; save(); powerFlash('card',team);
     S.qmap[st.k][S.qi]=alt[Math.floor(Math.random()*alt.length)];
@@ -2807,13 +2816,30 @@ function useCard(team,k){
 
 function findCorrectIndex(q){
   if(!q.ans || !q.opts || !q.opts.length) return -1;
-  const a=q.ans.trim();
-  const i=q.opts.findIndex(o=>o.trim()===a);
+  const arDigits='٠١٢٣٤٥٦٧٨٩';
+  const norm=v=>String(v==null?'':v).replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا')
+      .replace(/[٠-٩]/g,d=>String(arDigits.indexOf(d)))
+      .replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim().toLowerCase();
+  const raw=String(q.ans).trim();
+  let i=q.opts.findIndex(o=>String(o).trim()===raw);
   if(i>=0) return i;
-  if(/^[أ-يa-d1-9]$/i.test(a)){
-    const map={'أ':0,'ا':0,'ب':1,'ج':2,'د':3,'a':0,'b':1,'c':2,'d':3};
-    const k=map[a]!==undefined?map[a]:Number(a)-1;
-    if(k>=0&&k<q.opts.length) return k;
+  /* v67: إزالة بادئة مثل «الإجابة:» أو «answer» */
+  const clean=raw.replace(/^(الإجابة|الاجابة|الجواب|answer|ans)\s*[:：\-]?\s*/i,'').trim();
+  i=q.opts.findIndex(o=>String(o).trim()===clean);
+  if(i>=0) return i;
+  /* حرف أو رقم مع علامات: «ب)» «ب )» «b.» «2» */
+  const letter=clean.replace(/[^\p{L}\p{N}]/gu,'');
+  const map={'ا':0,'أ':0,'ب':1,'ج':2,'د':3,'ه':4,'a':0,'b':1,'c':2,'d':3,'e':4};
+  if(letter.length===1){
+    const k=map[letter.toLowerCase()];
+    if(k!==undefined && k<q.opts.length) return k;
+    if(/^[1-9]$/.test(letter)){ const n=Number(letter)-1; if(n<q.opts.length) return n; }
+  }
+  /* نص الاختيار جوه الإجابة أو العكس */
+  const na=norm(clean);
+  if(na){
+    i=q.opts.findIndex(o=>{ const no=norm(o); return no && (no===na || na.includes(no) || no.includes(na)); });
+    if(i>=0) return i;
   }
   return -1;
 }
@@ -2832,7 +2858,7 @@ function score(team, pts, ok){
   const prevUnlocked = Math.min(3, Math.floor(((S.answered[team]||1)-1)/every));
   const nowUnlocked = Math.min(3, Math.floor(S.answered[team]/every));
   if(S.cards && S.cards[team]){
-    const order=['new','time','double'];
+    const order = (STAGES[S.stage] && STAGES[S.stage].sec) ? ['new','time','double'] : ['new','double'];
     for(let i=0;i<nowUnlocked;i++) S.cards[team][order[i]] = true;
   }
   if(ok){
@@ -2939,7 +2965,9 @@ function enterStageEnd(seq){
   $('#board').classList.add('hidden');
   const lz=document.getElementById('luckZone'); if(lz) lz.classList.add('hidden');
   const z=$('#transZone'); z.classList.remove('hidden');
-  const order=S.scores.map((s,i)=>({s,i})).sort((a,b)=>b.s-a.s);
+  const base=S.stageBase||[];
+  const stagePts=i=>Math.max(0,(S.scores[i]||0)-(base[i]||0));
+  const order=S.scores.map((s,i)=>({s:stagePts(i),i})).sort((a,b)=>b.s-a.s||a.i-b.i);
   const topS = order[0] ? order[0].s : 0;
   const champs = order.filter(o=>o.s===topS).map(o=>o.i);
   const tie = champs.length>1;
@@ -3560,6 +3588,8 @@ function applyPrize(team, prize){
   const nm=giftTeamLabel(team);
   if(prize==='card'){
     S.bcard = S.bcard||{}; S.bcard[team]=(S.bcard[team]||0)+1;
+    S.cards = S.cards||[]; S.cards[team]=S.cards[team]||{new:false,time:false,double:false};
+    S.cards[team].new=true; save();                     /* v67: الكارت يبقى في الإيد فعلاً */
     toast('كارت بدّل السؤال '+liName(nm), 2400);
   }else if(prize==='p1' || prize==='p2' || prize==='pts'){
     const add = prize==='p1'?1:2;
@@ -3579,7 +3609,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v66.8';
+window.BUILD='v67';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -3911,6 +3941,12 @@ body.playing.pickball .roboBubble{bottom:auto !important;top:calc(100% + 6px) !i
 #qZone .qhead .qtag{font-size:19px !important;font-weight:900 !important;padding:8px 16px !important;border-radius:14px !important}
 @media(max-width:430px){#qZone .qhead .qtag{font-size:21px !important;padding:9px 18px !important}}
 #qZone .qhead .qtag .pts{font-size:.85em}
+/* v67: كارت السؤال على اللابتوب — في النص أفقياً وتحت شرايط الفرق */
+@media (min-width:901px){
+  #qZone{inset:auto auto 12px 50%;transform:translateX(-50%);max-height:calc(100dvh - 250px);
+    animation:sheetDesk .3s cubic-bezier(.2,.9,.3,1) both}
+  @keyframes sheetDesk{from{transform:translateX(-50%) translateY(24px);opacity:0}to{transform:translateX(-50%);opacity:1}}
+}
 </style>
 
 <div class="roboLayer">
