@@ -3111,7 +3111,9 @@ function askTeam(method, cardEl){
   }
 }
 
-function ptsNow(){ const q=currentQ(); const base=(q&&Number(q.xp))||stageXP(STAGES[S.stage].k); return base * (S.dbl?2:1); }
+/* v72.0: المضاعف على السؤال اللي اتلعب عليه بس — مش على المرحلة ولا اللي بعده */
+function dblActive(){ return !!(S.dblQ && S.dblQ.s===S.stage && S.dblQ.q===S.qi); }
+function ptsNow(){ const q=currentQ(); const base=(q&&Number(q.xp))||stageXP(STAGES[S.stage].k); return base * (dblActive()?2:1); }
 function ptsLabel(p){ return '+' + p + ' XP'; }
 const CARD_ART={new:'card-swap.webp', time:'card-time.webp', double:'card-xp.webp'};
 function cardsHTML(team){
@@ -3199,7 +3201,7 @@ function showQuestion(team){
   zone.innerHTML = `<div class="qcard neon q-t-${st.k}" data-t="${st.k}" style="border:2px solid ${c.a};box-shadow:0 0 0 1px ${c.a}, 0 0 28px ${c.a}77, inset 0 0 46px ${c.a}22, 0 26px 70px -30px #000">
       <div class="qhead"><div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div><div class="qtype" title="${esc(t(q.rawType||typeName(q.t)))}">${esc(t(q.rawType||typeName(q.t)))}</div>${timerHtml}<div class="qnum" style="color:${c.a}">${S.qi+1}</div></div>
       ${(()=>{const mm=teamMembers(team); return mm.length?`<div class="qmem">${mm.map(esc).join(' · ')}</div>`:'';})()}
-      <div class="qtext" data-raw>${bidiFix(esc(q.q)).replace(/\.\.\.|…/g,'<span class="qblank">؟</span>')}</div>
+      <div class="qtext" data-raw>${bidiFix(esc(q.q)).replace(/\.\.\.+|…/g,'<span class="qblank">......</span>')}</div>
       ${optsHtml}
       ${cardsHTML(team)}
       <div id="ansBox"></div>
@@ -3289,7 +3291,7 @@ function useCard(team,k){
   if(k==='double'){
     if(FLOW.state!=='question') return;
     if(S.dbl){ roboSay(pick(R().cardDouble)); return; }
-    cd[k]=false; S.dbl=true; save(); sfx.pick(); powerFlash('xp',team);
+    cd[k]=false; S.dbl=true; S.dblQ={s:S.stage,q:S.qi,t:team}; save(); sfx.pick(); powerFlash('xp',team);
     const tag=$('#qTag');
     if(tag){ const c2=COLORS[team%COLORS.length]; tag.style.background=c2.a+'33'; tag.style.color=c2.a;
       tag.innerHTML=`${teamName(team)} · ${ptsLabel(ptsNow())}`; }   /* v67.1: teamName بترجّع HTML */
@@ -3402,7 +3404,7 @@ function noAnswerVoice(){
 function nextQ(){
   stopTimer(); hideRobo(); hideNextBtn();
   const st=STAGES[S.stage];
-  S.qi++; S.dbl=false; FLOW.qi=S.qi;
+  S.qi++; S.dbl=false; S.dblQ=null; FLOW.qi=S.qi;
   if(S.qi >= S.plan[st.k].length){ flowGo('stageEnd'); return; }
   save(); flowGo('picking');
 }
@@ -4105,7 +4107,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v71.8';
+window.BUILD='v72.0';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -4550,7 +4552,8 @@ body.stg-raise #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(16,1
 .qcard.q-t-fill .qkick{color:#34d399}
 .qcard.q-t-mcq .qkick{color:#c084fc}
 .qblank{display:inline-block;min-width:120px;padding:0 10px;border-bottom:4px solid currentColor;
-  background:rgba(255,255,255,.10);border-radius:8px;font-weight:900}
+  background:rgba(255,255,255,.10);border-radius:8px;font-weight:900;letter-spacing:2px;
+  font-family:inherit;direction:ltr;unicode-bidi:isolate}
 .qcard.q-t-fill .qblank{background:rgba(52,211,153,.22);border-bottom-color:#34d399}
 .qcard.q-t-predict .qtext{background:rgba(56,189,248,.08);border:1px dashed rgba(56,189,248,.55);
   border-radius:18px;padding:16px 18px}
