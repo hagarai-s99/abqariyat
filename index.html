@@ -1245,6 +1245,7 @@ function R(){ return LANG==='en' ? ROBO_EN : ROBO; }
 const STAGES = [
   {k:'fill',   name:'أكمل',           sub:'كمّلوا الجملة',            pts:1, sec:60},
   {k:'why',    name:'علل',            sub:'اشرحي السبب',             pts:1, sec:75},
+  {k:'term',   name:'مصطلح علمي',     sub:'عرّفوا المصطلح',          pts:1, sec:45},
   {k:'predict',name:'ماذا يحدث',      sub:'توقّعي اللي هيحصل',       pts:1, sec:60},
   {k:'mcq',    name:'اختيار من متعدد', sub:'اختاروا الإجابة الصح',    pts:1, sec:45},
   {k:'press',  name:'تحت الضغط',      sub:'30 ثانية بس',             pts:1, sec:30},
@@ -1259,7 +1260,8 @@ function applyDemoStages(){
   if(S.stage>=STAGES.length) S.stage=0;
 }
 const TYPE_ALIASES = {
-  fill:['أكمل','اكمل','fill','اكمال','إكمال','مصطلح','علمي','مصطلح علمي'],
+  fill:['أكمل','اكمل','fill','اكمال','إكمال'],
+  term:['مصطلح علمي','مصطلح','علمي','مصطلحات','term'],
   why:['علل','لماذا','ليه','why','explain'],
   predict:['ماذا يحدث','ماذا','توقع','توقعي','predict','what happens'],
   mcq:['اختيار','اختيار من متعدد','متعدد','mcq','choice'],
@@ -1706,7 +1708,7 @@ let S = {
   screen:'setup', teams:4, per:3, bank:[], sound:true,
   stage:0, qi:0, scores:[], plan:{}, started:false, usedLuck:[],
   cards:[], dbl:false, introDone:{}, unlockEvery:3, answered:[],
-  pick:{fill:'ball', why:'wheel', predict:'boxes', mcq:'boxes', press:'wheel', tie:'ball', raise:'raise'}, bonus:0,
+  pick:{fill:'ball', why:'wheel', term:'wheel', predict:'boxes', mcq:'boxes', press:'wheel', tie:'ball', raise:'raise'}, bonus:0,
   demo:false, demoPrev:null
 };
 const PICK_METHODS = [{k:'ball',t:'كورة'},{k:'wheel',t:'عجلة'},{k:'boxes',t:'صناديق'}];
@@ -1785,7 +1787,7 @@ function shuffleArr(a){
 /* v67.5: سحب عشوائي من غير تكرار — deck مخلوط لكل نوع، ولو خلص نعيد الخلط بس */
 function questionsFor(stageKey, need){
   /* v67.8: مرحلة «رفع الإيد» بتسحب من كل الأنواع مخلوطة */
-  const pool = (stageKey==='raise') ? S.bank.slice() : S.bank.filter(q=>q.t===stageKey);
+  const pool = S.bank.filter(q=>q.t===stageKey);   /* v70.4: كل مرحلة من نوعها بس */
   if(!pool.length) return [];          /* النوع ده مفيش له أسئلة في الشيت — منعيدش نوع تاني مكانه */
   const out=[]; let deck=shuffleArr(pool);
   while(out.length<need){
@@ -1823,7 +1825,13 @@ function parseCSV(text){
 function normType(v){
   const s=String(v||'').trim().toLowerCase();
   if(!s) return '';
-  for(const k in TYPE_ALIASES) if(TYPE_ALIASES[k].some(a=>s.includes(String(a).toLowerCase()))) return k;
+  /* v70.4: تطبيع النوع قبل المطابقة — تشكيل، همزات، تاء مربوطة، مسافات زيادة، وكلمات زيادة زي «إذا» */
+  const norm=(x)=>String(x||'')
+      .replace(/[\u064B-\u0652\u0670\u0640]/g,'')     /* تشكيل وتطويل */
+      .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+      .replace(/\s+/g,' ').trim().toLowerCase();
+  const ns=norm(s);
+  for(const k in TYPE_ALIASES) if(TYPE_ALIASES[k].some(a=>ns.includes(norm(a)))) return k;
   return '';
 }
 function rowsToBank(rows){
@@ -2297,6 +2305,7 @@ function renderPicker(){
   } else if(st && st.k==='raise'){
     const q=currentQ()||{};
     zone.innerHTML = `<div class="pickerPanel raisePanel">
+      <div class="qtype" style="margin:0 auto 10px">${esc(t(st.name))}</div>
       <div class="raiseQ">${esc(q.q||'')}</div>
       <div class="hint2">مين رفع إيده الأول؟ دوسوا على الفريق</div>
       <div class="raiseTeams">${Array.from({length:S.teams},(_,i)=>{
@@ -2369,7 +2378,8 @@ function renderReview(){
     if(st.k==='luck') return;
     const qs = questionsFor(st.k, plan[st.k].length);
     const have = S.bank.filter(q=>q.t===st.k).length;
-    if(have < plan[st.k].length) warn += `<div class="warn">${tt('مرحلة «{s}»: عندك {h} سؤال والمطلوب {r} — هتتكرر الأسئلة. زوّدي من الشيت.',{s:t(st.name),h:have,r:plan[st.k].length})}</div>`;
+    if(have === 0){ warn += `<div class="warn">${tt('مرحلة «{s}»: مفيش عندك أي سؤال من نوع «{s}» في الشيت (0 صف) — المرحلة اتقفلت، ومش هتاخد أسئلة من نوع تاني.',{s:t(st.name)})}</div>`; }
+    else if(have < plan[st.k].length) warn += `<div class="warn">${tt('مرحلة «{s}»: عندك {h} سؤال والمطلوب {r} — هتتكرر الأسئلة. زوّدي من الشيت.',{s:t(st.name),h:have,r:plan[st.k].length})}</div>`;
     const head=document.createElement('div');
     head.className='stagehdr';
     head.innerHTML=`<div>${t(st.name)}</div><span>${tt('{n} سؤال',{n:qs.length})}</span>`;
@@ -2433,7 +2443,7 @@ function startGame(){
   try{
     STAGES.forEach(st=>{
       if(st.k==='luck') return;
-      if(st.k==='raise'){ if(!S.bank.length) S.autoOff[st.k]=true; return; }   /* رفع الإيد بيسحب من كل الأنواع */
+      /* v70.4: رفع الإيد كمان من نوعه بس */
       if(!S.bank.some(q=>q.t===st.k)) S.autoOff[st.k]=true;
     });
   }catch(e){}
@@ -2445,7 +2455,7 @@ function startGame(){
     STAGES.forEach(st=>{
       if(st.k==='luck') return;
       const order=S.plan[st.k]||[];
-      const pool=(st.k==='raise') ? S.bank.slice() : S.bank.filter(q=>q.t===st.k);
+      const pool=S.bank.filter(q=>q.t===st.k);      /* v70.4: مفيش استلاف من نوع تاني */
       if(!pool.length){ S.qmap[st.k]=questionsFor(st.k, order.length); return; }
       let deck=shuffleArr(pool); const out=[];
       order.forEach(team=>{
@@ -2503,7 +2513,7 @@ function enterStageIntro(seq){
   setTimeout(go, 2300);
 }
 function stageMapHTML(cur){
-  const ACC={fill:'#34d399',why:'#fbbf24',predict:'#38bdf8',mcq:'#c084fc',press:'#ef4444',tie:'#f472b6',raise:'#10b981'};
+  const ACC={fill:'#34d399',why:'#fbbf24',term:'#22d3ee',predict:'#38bdf8',mcq:'#c084fc',press:'#ef4444',tie:'#f472b6',raise:'#10b981'};
   let _n=0;
   const rows=STAGES.map((st,i)=>{
     if(st.k==='luck' || !stageOn(st.k)) return '';
@@ -2687,7 +2697,7 @@ function renderPlay(){
   $('#transZone').classList.add('hidden');
   $('#transZone').innerHTML='';            /* نشيل كارت المرحلة القديم عشان ميفضلش زرار شغّال */
   try{
-    ['fill','why','predict','mcq','press','tie','raise','luck'].forEach(k=>document.body.classList.remove('stg-'+k));
+    ['fill','why','term','predict','mcq','press','tie','raise','luck'].forEach(k=>document.body.classList.remove('stg-'+k));
     document.body.classList.add('stg-'+st.k);
   }catch(e){}
   if(st.k==='luck'){ renderLuck(); return; }
@@ -3050,7 +3060,7 @@ function showQuestion(team){
   FLOW.team = team; S.stage = FLOW.stage; S.qi = FLOW.qi;
   try{ const sb=$('#spinBtn'); if(sb){ sb.disabled=false; sb.textContent=t('ارمي الكورة'); } }catch(e){}
   const st=STAGES[S.stage], q=currentQ();
-  try{ ['fill','why','predict','mcq','press','tie','raise','luck'].forEach(k=>document.body.classList.remove('stg-'+k));
+  try{ ['fill','why','term','predict','mcq','press','tie','raise','luck'].forEach(k=>document.body.classList.remove('stg-'+k));
        document.body.classList.add('stg-'+st.k); }catch(e){}
   const c=COLORS[team%COLORS.length];
   try{ const _st=document.getElementById('stageTitle'); if(_st) _st.classList.remove('on'); }catch(e){}
@@ -3487,7 +3497,7 @@ function stageMusicTune(){
   try{
     if(!musicEl) return;
     const k=(STAGES[S.stage]||{}).k||'fill';
-    const rate={fill:1.0, why:0.92, predict:1.06, mcq:1.12, press:1.2, tie:1.16, raise:0.96, luck:1.0}[k]||1.0;
+    const rate={fill:1.0, why:0.92, term:1.05, predict:1.06, mcq:1.12, press:1.2, tie:1.16, raise:0.96, luck:1.0}[k]||1.0;
     musicEl.playbackRate=rate;
     musicEl.volume=0.12;
   }catch(e){}
@@ -3932,7 +3942,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v70.3';
+window.BUILD='v70.4';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
