@@ -1650,6 +1650,11 @@ function unlockAudio(){
 function resumeAudio(){ try{ if(AC && AC.state==='suspended') AC.resume(); }catch(e){} }
 ['pointerdown','touchstart','keydown'].forEach(ev=>window.addEventListener(ev,unlockAudio,{once:true,passive:true}));
 ['pointerdown','touchstart'].forEach(ev=>window.addEventListener(ev,resumeAudio,{passive:true}));
+/* v72.6: أي نداء صوت لازم يتحمّل غياب ملف الأصوات الخارجي — يرجع لتسجيل موجود بدل ما يرمي خطأ */
+function safeVoice(name, fallback){
+  try{ const v=eval(name); if(v) return v; }catch(e){}
+  return fallback||'';
+}
 function playVoiceFile(f){
   if(!sndOn || !f) return false;
   if(!voiceAllowed()) return false;
@@ -3337,14 +3342,28 @@ function useCard(team,k){
     roboSay(pick(R().cardDouble),4200,'card'); return;
   }
   if(k==='new'){
-    /* v67.2: نفس نوع السؤال بس. لو مفيش بديل، الكارت مايتحرقش */
-    const _used={}; (S.qmap[st.k]||[]).forEach((q,i)=>{ if(i!==S.qi) _used[S.bank.indexOf(q)]=1; });
-    const alt=S.bank.filter((x,xi)=>x.t===st.k && x!==currentQ() && !_used[xi]);
-    if(!alt.length){ roboSay(pick(R().noMore),3600,'card'); return; }
+    /* v72.4: بدل السؤال — بول المرحلة نفسها (مش q.t===st.k اللي كان بيفشل مع المراحل من الشيت) */
+    const pool = stagePool(st.k);
+    const cur = currentQ();
+    const inMap = new Set((S.qmap[st.k]||[]).filter((_,i)=>i!==S.qi));
+    const alt = pool.filter(x=>x!==cur && !inMap.has(x));
+    if(!alt.length){
+      /* مفيش بديل: نقول على الكارت نفسه، والكارت مايتحرقش */
+      try{
+        const cb=document.querySelector('#qZone .hcard[data-c="new"]');
+        if(cb){ cb.classList.add('noalt');
+          const sp=cb.querySelector('span:last-child'); if(sp) sp.textContent=t('مفيش سؤال تاني'); }
+        toast(t('مفيش سؤال تاني من نفس النوع'),2600);
+      }catch(e){}
+      roboSay(pick(R().noMore),3600,'card');
+      return;
+    }
+    const left=timerLeft, total=timerTotal, wasRunning=!!timerH;
     cd[k]=false; S.dbl=false; save(); powerFlash('card',team);
     S.qmap[st.k][S.qi]=alt[Math.floor(Math.random()*alt.length)];
-    stopTimer(); roboSay(pick(R().cardNew),3600,'card');
-    setTimeout(()=>flowGo('question',{team:team}), 260);
+    roboSay(pick(R().cardNew),3600,'card');
+    flowGo('question',{team:team});
+    if(wasRunning && left>0){ startTimer(left); timerTotal=total; paintTimer(); }
     return;
   }
 }
@@ -3404,7 +3423,7 @@ function score(team, pts, ok){
     /* اختيار جملة روبـو: كارت جديد اتفتح > جملة الـXP > جملة الفريق بلونه */
     const rnd=Math.random();
     if(rnd<0.06 && sndOn){
-      showRobo(VOICE_TEXT.song, 5200); playVoiceFile(SONG_VOICE);
+      showRobo(VOICE_TEXT.song, 5200); playVoiceFile(safeVoice('SONG_VOICE', VOICE_FILES.stage));
     }else if(false){
       roboSay(pick(R().right),3000,'helperCard');
     }else if(!S.pointMineOnce || rnd<0.25){
@@ -3421,7 +3440,7 @@ function score(team, pts, ok){
     sfx.wrong();
     /* روبـو بيتقمّص: ~30٪ من الغلطات جملة «انسحب!» الكوميدية */
     const rw=Math.random();
-    if(rw<0.10 && sndOn){ showRobo(VOICE_TEXT.din, 3200); playVoiceFile(DIN_VOICE); }
+    if(rw<0.10 && sndOn){ showRobo(VOICE_TEXT.din, 3200); playVoiceFile(safeVoice('DIN_VOICE', VOICE_FILES.helperCard)); }
     else if(rw<0.20) roboSay(pick(R().wrong),2600,'backoff');
     else if(!sayBank('w', 3000)) roboSay(pick(R().wrong),2000);
   }
@@ -3557,9 +3576,9 @@ function enterStageEnd(seq){
   fitStageTrans();
   try{ confettiWave(2.4); roboThrow(); }catch(e){}
   /* v69.6: النشيد هنا بدل وسط السؤال */
-  try{ if(sndOn && !S._chantDone){ S._chantDone=true; setTimeout(()=>{ showRobo(CHANT_TEXT, 3600); playVoiceFile(CHANT_VOICE); }, 900); } }catch(e){}
+  try{ if(sndOn && !S._chantDone){ S._chantDone=true; setTimeout(()=>{ showRobo(CHANT_TEXT, 3600); playVoiceFile(safeVoice('CHANT_VOICE', VOICE_FILES.stage)); }, 900); } }catch(e){}
   /* v66.2: في التعادل مفيش صوت فريق واحد — روبو بيقول التعادل بالكلام */
-  try{ if(sndOn && !tie) playVoiceFile(STAGE_WIN_VOICE[champs[0]%STAGE_WIN_VOICE.length]); }catch(e){}
+  try{ if(sndOn && !tie){ const _sv=safeVoice('STAGE_WIN_VOICE', null); const _pick=Array.isArray(_sv)&&_sv.length?_sv[champs[0]%_sv.length]:VOICE_FILES.pointMine; playVoiceFile(_pick); } }catch(e){}
   /* v63: روبو بيعلن نتيجة المرحلة بالكلام */
   try{
     const _n=champs.map(i=>nmOf(i)).join(' و').replace(/ و /g,' و');
@@ -3664,7 +3683,7 @@ function endGame(){
   if(!S._endAnnounced){
     S._endAnnounced = true;
     sfx.win();
-    { const wi=Math.random()<0.5?0:1; if(sndOn) playVoiceFile(WIN_VOICE[wi]); }
+    { const _wv=safeVoice('WIN_VOICE', null); const wi=Math.random()<0.5?0:1; if(sndOn) playVoiceFile(Array.isArray(_wv)&&_wv.length?_wv[wi]:VOICE_FILES.pointMine); }
     /* v63: احتفال متحرك 5-6 ثواني بدل الشاشة الواقفة */
     try{ playParty(tie?champs[0].i:rows[0].i, tie, champs.map(r=>r.i)); }
     catch(e){ confettiWave(5.5); roboThrow(); }
@@ -4144,7 +4163,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v72.3';
+window.BUILD='v72.6';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
