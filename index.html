@@ -1252,6 +1252,23 @@ const STAGES = [
   {k:'raise',  name:'رفع الإيد',      sub:'مين رفع إيده الأول؟',      pts:1, sec:60}
 ];
 const ALL_STAGES = STAGES.slice();
+/* v72.1: المراحل بقت من الشيت — مرحلة لكل قيمة في عمود «نوع» */
+const SPECIAL_STAGE_DEFS = [
+  {k:'press', name:'تحت الضغط',     sub:'30 ثانية بس',            pts:1, sec:30, special:true},
+  {k:'tie',   name:'ضربات الترجيح', sub:'XP مضاعف',               pts:2, sec:30, special:true},
+  {k:'raise', name:'رفع الإيد',     sub:'مين رفع إيده الأول؟',    pts:1, sec:60, special:true}
+];
+function rebuildStages(){
+  const types = sheetTypeList().filter(t=>t.n>0);
+  const dyn = types.map((t,i)=>({k:'s'+i, name:t.v, sub:'', pts:1, sec:60, raw:t.k}));
+  STAGES.length=0;
+  dyn.forEach(s=>STAGES.push(s));
+  SPECIAL_STAGE_DEFS.forEach(s=>STAGES.push(Object.assign({},s)));
+  S.stageOff = S.stageOff || {};
+  S.stageOff.press = true; S.stageOff.tie = true;   /* الخاص مش بيشتغل غير لما تفتحه */
+  if(!(S.stage < STAGES.length)) S.stage = 0;
+  return dyn.length;
+}
 const DEMO_STAGE_KEYS = ['fill','why','mcq'];
 function applyDemoStages(){
   const want = S.demo ? ALL_STAGES.filter(s=>DEMO_STAGE_KEYS.includes(s.k)) : ALL_STAGES;
@@ -1778,6 +1795,15 @@ const TYPE_NAMES  = {fill:'أكمل', why:'علل', term:'مصطلح علمي', 
 function stageTypes(k){ return STAGE_TYPES[k] || [k]; }
 /* v71.2: لكل مرحلة أنواعها — قيم عمود «نوع» زي ما هي في الشيت، وهي اللي بتتحكم في البول */
 /* v71.4: الشيت فيه «ماذا يحدث» و«ماذا يحدث إذا» — بنجمّعهم في مفتاح واحد */
+/* v72.2: المعادلات والأجزاء اللاتينية تتقرأ من الشمال لليمين جوه سطر عربي */
+function ltrRuns(html){
+  try{
+    return String(html).replace(/([A-Za-z0-9\u2080-\u2089\u2066-\u2069+\-=→⇌()\[\]{}·°]+(?:[ \t]+[A-Za-z0-9\u2080-\u2089\u2066-\u2069+\-=→⇌()\[\]{}·°]+)*)/g,(m)=>{
+      if(!/[A-Za-z]/.test(m)) return m;
+      return '<bdi dir="ltr" style="unicode-bidi:isolate;display:inline-block">'+m+'</bdi>';
+    });
+  }catch(e){ return html; }
+}
 function normSheetType(v){
   return String(v||'').trim().replace(/\s+/g,' ')
     .replace(/\s*إذا\s*$/,'').replace(/\s*اذا\s*$/,'').trim();
@@ -1802,9 +1828,14 @@ function stageTypesSel(k){
   return Array.isArray(a) ? a : defaultTypesFor(k);
 }
 function stagePool(k){
-  const sel=stageTypesSel(k);
-  if(sel && sel.length) return (S.bank||[]).filter(q=>sel.includes(normSheetType(q.rawType)));
-  return (S.bank||[]).filter(q=>stageTypes(k).includes(q.t));
+  const bank=(S.bank||[]);
+  const st=STAGES.find(x=>x.k===k)||{};
+  const sel=S.stageTypes && S.stageTypes[k];
+  if(Array.isArray(sel) && sel.length) return bank.filter(q=>sel.includes(normSheetType(q.rawType)));
+  if(st.raw) return bank.filter(q=>normSheetType(q.rawType)===st.raw);
+  if(st.k==='raise') return bank.filter(q=>['علل','ماذا يحدث'].includes(normSheetType(q.rawType)));
+  if(st.special) return bank.filter(q=>stageTypes(k).includes(q.t));
+  return bank.filter(q=>stageTypes(k).includes(q.t));
 }
 function stagePoolCount(k){ try{ return stagePool(k).length; }catch(e){ return 0; } }
 function stagePer(k){
@@ -2634,12 +2665,14 @@ function enterStageIntro(seq){
 }
 function stageMapHTML(cur){
   const ACC={fill:'#34d399',why:'#fbbf24',term:'#22d3ee',predict:'#38bdf8',mcq:'#c084fc',press:'#ef4444',tie:'#f472b6',raise:'#10b981'};
+  const PAL=['#34d399','#fbbf24','#38bdf8','#c084fc','#22d3ee','#f472b6','#10b981','#fb923c','#a3e635','#f87171','#818cf8','#facc15','#2dd4bf','#e879f9','#60a5fa'];
+  const colOf=(st,i)=>ACC[st.k]||PAL[(i||0)%PAL.length];
   let _n=0;
   const rows=STAGES.map((st,i)=>{
     if(st.k==='luck' || !stageOn(st.k)) return '';
     _n++;
     const sec=stageSecOf(st.k), pts=stageXP(st.k);
-    const col=ACC[st.k]||'#a5b4fc';
+    const col=colOf(st,i)||'#a5b4fc';
     const isCur=(cur===i), isDone=(cur!=null && i<cur);
     /* v69.1: كله رمادي — المرحلة الحالية بس بلونها */
     return `<div class="mapRow ${isCur?'cur':''} ${isDone?'done':(!isCur?'todo':'')}" style="--sc:${isCur?col:'#8b93a1'}">
@@ -2651,7 +2684,7 @@ function stageMapHTML(cur){
     </div>`;
   }).join('');
   const curSt=(cur!=null && STAGES[cur])?STAGES[cur]:null;
-  const head=curSt?`<div class="mapNow" style="color:${ACC[curSt.k]||'#a5b4fc'}">${t(curSt.name)}</div><div class="mapSub">مرحلة ${arNum(cur+1)}</div>`:'<div class="mapNow">خريطة المراحل</div>';
+  const head=curSt?`<div class="mapNow" style="color:${colOf(curSt,0)}">${t(curSt.name)}</div><div class="mapSub">مرحلة ${arNum(cur+1)}</div>`:'<div class="mapNow">خريطة المراحل</div>';
   return `<div class="mapWrap">${head}${rows}
     <div class="mapCardsH">الكروت — ${numTxt(cardSteps()[0])} / ${numTxt(cardSteps()[1])} / ${numTxt(cardSteps()[2])} صح ورا بعض لكل فريق</div>
     <div class="mapCardsRow">
@@ -3201,7 +3234,7 @@ function showQuestion(team){
   zone.innerHTML = `<div class="qcard neon q-t-${st.k}" data-t="${st.k}" style="border:2px solid ${c.a};box-shadow:0 0 0 1px ${c.a}, 0 0 28px ${c.a}77, inset 0 0 46px ${c.a}22, 0 26px 70px -30px #000">
       <div class="qhead"><div class="qtag" id="qTag" style="background:${c.a}33;color:${c.a}">${teamName(team)} · ${ptsLabel(pts)}</div><div class="qtype" title="${esc(t(q.rawType||typeName(q.t)))}">${esc(t(q.rawType||typeName(q.t)))}</div>${timerHtml}<div class="qnum" style="color:${c.a}">${S.qi+1}</div></div>
       ${(()=>{const mm=teamMembers(team); return mm.length?`<div class="qmem">${mm.map(esc).join(' · ')}</div>`:'';})()}
-      <div class="qtext" data-raw>${bidiFix(esc(q.q)).replace(/\.\.\.+|…/g,'<span class="qblank">......</span>')}</div>
+      <div class="qtext" data-raw>${bidiFix(ltrRuns(esc(q.q))).replace(/\.\.\.+|…/g,'<span class="qblank">......</span>')}</div>
       ${optsHtml}
       ${cardsHTML(team)}
       <div id="ansBox"></div>
@@ -3344,7 +3377,7 @@ function findCorrectIndex(q){
 function revealAnswer(q, autoRight){
   const box=$('#ansBox'); if(!box) return;
   if(!q.ans && autoRight===null){ box.innerHTML=''; return; }
-  box.innerHTML = `<div class="answer">${t('الإجابة:')} <b data-raw>${esc(q.ans||'—')}</b>${autoRight===true?' · '+t('صح'):''}${autoRight===false?' · '+t('غلط'):''}</div>`;
+  box.innerHTML = `<div class="answer">${t('الإجابة:')} <b data-raw>${ltrRuns(esc(q.ans||'—'))}</b>${autoRight===true?' · '+t('صح'):''}${autoRight===false?' · '+t('غلط'):''}</div>`;
 }
 function score(team, pts, ok){
   if(FLOW.state!=='question') return;      /* ضغطة مكررة أو برة السؤال */
@@ -4107,7 +4140,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v72.0';
+window.BUILD='v72.2';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -4140,7 +4173,7 @@ $('#fetchBtn').onclick=async ()=>{
     const text=await res.text();
     const bank=assignTypes(rowsToBank(parseCSV(text)));
     if(!bank.length) throw new Error('empty');
-    S.bank=bank; S.plan=null; save(); renderSetup();
+    S.bank=bank; rebuildStages(); S.plan=null; save(); renderSetup();
     toast(tt('جبت {n} سؤال',{n:bank.length}));
   }catch(e){
     toast('مش عارف أقرأ الشيت. خلي المشاركة «أي شخص عنده اللينك» أو الصقي الأسئلة تحت.',3600);
@@ -4153,7 +4186,7 @@ $('#parseBtn').onclick=()=>{
   const rows = parseCSV(txt.includes('|') ? txt.split('\n').map(l=>l.split('|').map(x=>x.trim()).join(',')).join('\n') : txt);
   const bank=assignTypes(rowsToBank(rows));
   if(!bank.length){ toast('مفيش أسئلة مفهومة في النص'); return; }
-  S.bank=bank; S.plan=null; S.demo=false; S.demoPrev=null; applyDemoStages(); save(); renderSetup();
+  S.bank=bank; S.demo=false; S.demoPrev=null; rebuildStages(); S.plan=null; save(); renderSetup();
   toast(tt('تم — {n} سؤال',{n:bank.length}));
 };
 $('#demoBtn').onclick=()=>{
