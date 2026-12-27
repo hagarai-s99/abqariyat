@@ -514,7 +514,8 @@ select.sel option{background:#171022;color:#fff}
 /* ================= سطح المكتب أولاً ================= */
 @media (min-width:900px){
   /* v65lap3: على اللابتوب الصفحة نفسها مفيش سكرول — الإعداد بيتحرك جوّه الإطار */
-  #scr-setup{max-height:calc(100dvh - 168px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:104px !important;scrollbar-width:thin}
+  /* v70.3: الإطار بيخلص فوق الشريط الثابت — مفيش صف بيتغطى */
+  #scr-setup{max-height:calc(100dvh - 205px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:72px !important;scrollbar-width:thin}
   body.onsetup .wrap{height:100dvh;max-height:100dvh;overflow:hidden}
   #scr-setup > .card:nth-of-type(4){max-height:none;overflow:visible}
   #scr-setup .tnameRow{margin-bottom:6px}
@@ -528,7 +529,7 @@ select.sel option{background:#171022;color:#fff}
 
   /* التحضير: ثلاث أعمدة على قد الشاشة */
   #scr-setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) minmax(0,1.12fr);
-    gap:14px;align-items:start;min-height:calc(100dvh - 114px);align-content:start}
+    gap:14px;align-items:start;min-height:0;align-content:start}
   #scr-setup .card+.card{margin-top:10px}
   #scr-setup> .card:nth-of-type(1){grid-column:1;grid-row:1}
   #scr-setup> .card:nth-of-type(2){grid-column:1;grid-row:2}
@@ -3931,7 +3932,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v70.2';
+window.BUILD='v70.3';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
