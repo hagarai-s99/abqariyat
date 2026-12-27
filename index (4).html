@@ -1715,7 +1715,14 @@ const CARD_DEFS = [
   {k:'time',   ic:'\u200E+15', t:'ثانية زيادة'},
   {k:'double', ic:'×2', t:'XP مضاعف'}
 ];
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function save(){
+  try{
+    /* v71.3: إعدادات الجلسة مش بتتحفظ — كل فتح جديد يبدأ نضيف */
+    const cp=Object.assign({},S);
+    ['stageTypes','perStage','autoOff','stageOff','pick','teams','per'].forEach(k=>{ delete cp[k]; });
+    localStorage.setItem(KEY, JSON.stringify(cp));
+  }catch(e){}
+}
 function load(){ try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') return v; }catch(e){ try{ localStorage.removeItem(KEY); }catch(_){} } return null; }
 /* لو أي حاجة كسرت الصفحة: نرجع لشاشة الإعداد بدل شاشة فاضية */
 /* v70.7: أي خطأ بيتسجل في الكونسول بس — اللعبة تفضل شغالة زي ما هي */
@@ -1769,9 +1776,57 @@ const STAGE_TYPES = {fill:['fill'], why:['why'], predict:['predict'],
 const TYPE_NAMES  = {fill:'أكمل', why:'علل', term:'مصطلح علمي', predict:'ماذا يحدث',
                      mcq:'اختيار من متعدد', press:'تحت الضغط', tie:'ضربات الترجيح', raise:'رفع الإيد'};
 function stageTypes(k){ return STAGE_TYPES[k] || [k]; }
-function stagePool(k){ const t=stageTypes(k); return S.bank.filter(q=>t.includes(q.t)); }
+/* v71.2: لكل مرحلة أنواعها — قيم عمود «نوع» زي ما هي في الشيت، وهي اللي بتتحكم في البول */
+/* v71.4: الشيت فيه «ماذا يحدث» و«ماذا يحدث إذا» — بنجمّعهم في مفتاح واحد */
+function normSheetType(v){
+  return String(v||'').trim().replace(/\s+/g,' ')
+    .replace(/\s*إذا\s*$/,'').replace(/\s*اذا\s*$/,'').trim();
+}
+function sheetTypeList(){
+  const m=new Map();
+  (S.bank||[]).forEach(q=>{ const raw=String(q.rawType||'').trim(); if(!raw) return;
+    const k=normSheetType(raw); const e=m.get(k)||{v:raw,n:0,alts:{}};
+    e.n++; e.alts[raw]=(e.alts[raw]||0)+1;
+    if(e.alts[raw]>e.alts[e.v]) e.v=raw;
+    m.set(k,e);
+  });
+  return [...m.entries()].map(([k,e])=>({k,v:e.v,n:e.n}));
+}
+function defaultTypesFor(k){
+  const ts=stageTypes(k), out=[];
+  (S.bank||[]).forEach(q=>{ const v=normSheetType(q.rawType); if(v && ts.includes(q.t) && out.indexOf(v)<0) out.push(v); });
+  return out;
+}
+function stageTypesSel(k){
+  const a=S.stageTypes && S.stageTypes[k];
+  return Array.isArray(a) ? a : defaultTypesFor(k);
+}
+function stagePool(k){
+  const sel=stageTypesSel(k);
+  if(sel && sel.length) return (S.bank||[]).filter(q=>sel.includes(normSheetType(q.rawType)));
+  return (S.bank||[]).filter(q=>stageTypes(k).includes(q.t));
+}
+function stagePoolCount(k){ try{ return stagePool(k).length; }catch(e){ return 0; } }
+function stagePer(k){
+  const v=(S.perStage && S.perStage[k]!=null) ? Number(S.perStage[k]) : NaN;
+  const base=Number(S.per)||2;
+  return Number.isFinite(v) && v>0 ? v : base;
+}
+/* v71.7: XP لكل مرحلة — قابل للتعديل من الإعداد */
+const STAGE_XP_DEFAULT={why:4,predict:4,raise:2};
+function stageXP(k){
+  const v=(S.stageXP && S.stageXP[k]!=null)?Number(S.stageXP[k]):NaN;
+  if(Number.isFinite(v) && v>0) return v;
+  return STAGE_XP_DEFAULT[k] || ((STAGES.find(x=>x.k===k)||{}).pts) || 1;
+}
+function stageMaxPer(k){ const pool=stagePoolCount(k), teams=Math.max(1,S.teams||1); return Math.max(0, Math.floor(pool/teams)); }
 function typeName(k){ return TYPE_NAMES[k] || k; }
-function stageOn(k){ return !(S.stageOff && S.stageOff[k]) && !(S.autoOff && S.autoOff[k]); }
+function stageOn(k){
+  if(k==='luck') return true;
+  /* v71.6: الحالة من البول — فيه أسئلة = مفتوحة، مفيهاش = مقفولة. والإقفال اليدوي بـ✕ شغال */
+  try{ if(stagePoolCount(k)===0) return false; }catch(e){}
+  return !(S.stageOff && S.stageOff[k]);
+}
 function nextStageIndex(from){
   let i=from;
   while(i<STAGES.length && !stageOn(STAGES[i].k)) i++;
@@ -1781,7 +1836,8 @@ function buildPlan(){
   const plan={};
   STAGES.forEach(st=>{
     if(st.k==='luck'){ plan.luck = Array.from({length:S.teams},(_,i)=>i); return; }
-    plan[st.k] = stageOn(st.k) ? fairOrder(S.teams, S.per) : [];
+    /* v71.5: مرحلة بولها فاضي متتجدولش خالص — عشان ما تعلقش اللعبة على سؤال مش موجود */
+    plan[st.k] = (stageOn(st.k) && stagePoolCount(st.k)>0) ? fairOrder(S.teams, stagePer(st.k)) : [];
   });
   return plan;
 }
@@ -2109,13 +2165,13 @@ function renderEstimate(){
   if(m>45) el.innerHTML += `<span class="hotmsg">${t('الوقت أطول من 45 دقيقة — قلّلي الأسئلة')}</span>`;
   /* تحذير: مراحل مالهاش أسئلة من نوعها في البنك */
   try{
-    const miss=STAGES.filter(st=>st.k!=='luck' && !(S.bank||[]).some(q=>q.t===st.k)).map(st=>t(st.name));
+    const miss=STAGES.filter(st=>st.k!=='luck' && stagePoolCount(st.k)===0).map(st=>t(st.name));
     let w=$('#typeWarn');
     if(miss.length){
       if(!w){ w=document.createElement('div'); w.id='typeWarn'; el.parentNode.insertBefore(w, el.nextSibling); }
       w.className='hotmsg';
       w.style.cssText='margin-top:6px;font-size:12.5px;line-height:1.5';
-      w.textContent = tt('تنبيه: {list} — مفيش أسئلة من نوعها في البنك، فهتاخد أسئلة من نوع تاني. ضيفوا أسئلة من نوعها أو غيّري نوع المرحلة.',{list:miss.join(' · ')});
+      w.textContent = tt('تنبيه: {list} — مفيش أسئلة في الأنواع المختارة، والمرحلة دي مش هتشتغل. اختاري نوع تاني ليها.',{list:miss.join(' · ')});
     } else if(w){ w.remove(); }
   }catch(e){}
 }
@@ -2123,18 +2179,75 @@ function renderEstimate(){
 /* ---------- طرق اختيار الفريق ---------- */
 function renderPickRows(){
   const wrap=$('#pickRows'); if(!wrap) return;
-  wrap.innerHTML = STAGES.filter(st=>st.k!=='luck').map(st=>{
+  /* v71.5: مرحلة اتقفلت زمان وطلع لها أسئلة بترجع تفتح لوحدها */
+  try{ STAGES.forEach(st=>{ if(st.k!=='luck' && S.autoOff && S.autoOff[st.k] && stagePoolCount(st.k)>0) delete S.autoOff[st.k]; }); }catch(e){}
+  const _rows = STAGES.filter(st=>st.k!=='luck');
+  _rows.sort((a,b)=> (stagePoolCount(b.k)>0?1:0) - (stagePoolCount(a.k)>0?1:0));
+  wrap.innerHTML = _rows.map(st=>{
     const cur = S.pick[st.k] || 'ball';
     const on = stageOn(st.k);
-    return `<div class="pickrow ${on?'':'off'}" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)">
+    return `<div class="pickrow ${on?'':'off'}" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)">
       <button class="stgx ${on?'on':''}" data-off="${st.k}" aria-label="${on?'اقفل المرحلة':'افتح المرحلة'}" title="${on?'اقفل المرحلة':'افتح المرحلة'}">${on?'✕':'＋'}</button>
-      <div style="flex:1;font-size:13px;font-weight:700;${on?'':'opacity:.42;text-decoration:line-through'}">${t(st.name)}</div>
+      <div style="flex:1;font-size:12.5px;font-weight:700;${on?'':'opacity:.42;text-decoration:line-through'}">${t(st.name)}</div>
       ${st.k==='raise'
-        ? `<div class="seg" style="flex:0 0 auto;padding:3px;${on?'':'opacity:.35'}"><button class="on" style="font-size:11.5px;padding:7px 11px">الأيدي</button></div>`
-        : `<div class="seg" style="flex:0 0 auto;padding:3px;${on?'':'opacity:.35;pointer-events:none'}">
-        ${PICK_METHODS.map(m=>`<button data-s="${st.k}" data-m="${m.k}" class="${cur===m.k?'on':''}" style="font-size:11.5px;padding:7px 11px">${m.t}</button>`).join('')}
-      </div>`}</div>`;
+        ? `<div class="seg" style="flex:0 0 auto;align-self:center;padding:2px;${on?'':'opacity:.35'}"><button class="on" style="font-size:9.5px;padding:3px 8px">الأيدي</button></div>`
+        : `<div class="seg" style="flex:0 0 auto;align-self:center;padding:2px;${on?'':'opacity:.35;pointer-events:none'}">
+        ${PICK_METHODS.map(m=>`<button data-s="${st.k}" data-m="${m.k}" class="${cur===m.k?'on':''}" style="font-size:9.5px;padding:3px 8px">${m.t}</button>`).join('')}
+      </div>`}
+      ${(()=>{ const pool=stagePoolCount(st.k), per=stagePer(st.k), teams=Math.max(1,S.teams||1), need=per*teams, maxp=Math.max(1,stageMaxPer(st.k));
+        return `<span style="font-size:10.5px;opacity:.85;white-space:nowrap">المتاح <b>${numTxt(pool)}</b> · المطلوب <b>${numTxt(need)}</b></span>
+        <button class="perBtn" data-pm="-" data-k="${st.k}" ${per<=1?'disabled':''} style="width:22px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:13px;line-height:1">−</button>
+        <b style="min-width:12px;text-align:center;font-size:12px">${numTxt(per)}</b>
+        <button class="perBtn" data-pm="+" data-k="${st.k}" ${per>=maxp?'disabled':''} style="width:22px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:13px;line-height:1">+</button>`;})()}
+
+      ${(()=>{
+        const pool=stagePoolCount(st.k), per=stagePer(st.k), teams=Math.max(1,S.teams||1), need=per*teams, maxp=Math.max(1,stageMaxPer(st.k));
+        const sel=stageTypesSel(st.k), all=sheetTypeList();
+        if(pool===0) return `<div class="perRow" style="flex:0 0 100%;width:100%;display:flex;align-items:center;gap:6px;margin:0 0 2px;opacity:${on?1:.45}">
+          <span style="font-size:10px;font-weight:800;color:#fca5a5">مفيش أسئلة في الأنواع المختارة — المرحلة مش هتشتغل</span></div>`;
+        return `<div class="perRow" style="flex:0 0 100%;width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 2px;opacity:${on?1:.45}">
+          ${all.map(x=>{ const picked=sel.includes(x.v), empty=x.n===0;
+            return `<button class="tchip ${picked?'on':''}" data-tk="${st.k}" data-tv="${esc(x.k)}" ${empty?'disabled':''}
+              style="font-size:9.5px;padding:1px 6px;border-radius:999px;border:1px solid ${picked?'rgba(34,211,238,.75)':'rgba(255,255,255,.16)'};background:${picked?'rgba(34,211,238,.18)':'rgba(255,255,255,.05)'};color:${empty?'rgba(255,255,255,.35)':'#eaf2ff'};${empty?'text-decoration:line-through':''}">${esc(x.v)} <b style="opacity:.75">${numTxt(x.n)}</b>${empty?' · فاضي':''}</button>`; }).join('')}
+          <span style="flex:1"></span>
+          <span style="font-size:10px;opacity:.85;white-space:nowrap">XP <b>${numTxt(stageXP(st.k))}</b></span>
+          <button class="xpBtn" data-xp="-" data-k="${st.k}" ${stageXP(st.k)<=1?'disabled':''} style="width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:12px;line-height:1">−</button>
+          <button class="xpBtn" data-xp="+" data-k="${st.k}" style="width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:12px;line-height:1">+</button>
+          ${need>pool?`<span style="font-size:10px;font-weight:800;color:#fca5a5">المطلوب أكبر من المتوفر (${numTxt(pool)}) — قلّلي العدد</span>`:''}
+
+        </div>`;})()}
+      </div>`;
   }).join('');
+  wrap.querySelectorAll('.xpBtn').forEach(b=>{
+    b.onclick=()=>{
+      const k=b.dataset.k; S.stageXP=S.stageXP||{};
+      let v=stageXP(k)+(b.dataset.xp==='+'?1:-1); v=Math.max(1,Math.min(v,20));
+      S.stageXP[k]=v; try{save();}catch(e){} renderSetup();
+    };
+  });
+  wrap.querySelectorAll('.perBtn').forEach(b=>{
+    b.onclick=()=>{
+      const k=b.dataset.k, maxp=Math.max(1,stageMaxPer(k));
+      S.perStage=S.perStage||{};
+      let v=stagePer(k)+(b.dataset.pm==='+'?1:-1);
+      v=Math.max(1, Math.min(v, maxp));
+      S.perStage[k]=v; S.plan=null; try{save();}catch(e){} renderSetup();
+    };
+  });
+  wrap.querySelectorAll('.tchip').forEach(b=>{
+    b.onclick=()=>{
+      const k=b.dataset.tk, v=b.dataset.tv;
+      S.stageTypes=S.stageTypes||{};
+      let arr=stageTypesSel(k).slice();
+      const i=arr.indexOf(v);
+      if(i>=0){ if(arr.length<=1){ toast('لازم نوع واحد على الأقل للمرحلة', 2200); return; } arr.splice(i,1); }
+      else arr.push(v);
+      S.stageTypes[k]=arr;
+      const maxp=Math.max(1,stageMaxPer(k));
+      if(stagePer(k)>maxp){ S.perStage=S.perStage||{}; S.perStage[k]=maxp; }
+      S.plan=null; try{save();}catch(e){} renderSetup();
+    };
+  });
   wrap.querySelectorAll('button[data-off]').forEach(b=>{
     b.onclick=()=>{
       const k=b.dataset.off;
@@ -2143,7 +2256,7 @@ function renderPickRows(){
         const enabled=STAGES.filter(st=>st.k!=='luck' && stageOn(st.k)).length;
         if(enabled<=1){ toast('لازم مرحلة واحدة على الأقل تفضل مفتوحة', 2400); return; }
         S.stageOff[k]=true;
-      } else { delete S.stageOff[k]; }
+      } else { delete S.stageOff[k]; if(S.autoOff) delete S.autoOff[k]; }
       save(); sfx.tick(); renderPickRows(); renderEstimate();
     };
   });
@@ -2525,7 +2638,7 @@ function stageMapHTML(cur){
   const rows=STAGES.map((st,i)=>{
     if(st.k==='luck' || !stageOn(st.k)) return '';
     _n++;
-    const sec=stageSecOf(st.k), pts=st.pts||1;
+    const sec=stageSecOf(st.k), pts=stageXP(st.k);
     const col=ACC[st.k]||'#a5b4fc';
     const isCur=(cur===i), isDone=(cur!=null && i<cur);
     /* v69.1: كله رمادي — المرحلة الحالية بس بلونها */
@@ -2998,7 +3111,7 @@ function askTeam(method, cardEl){
   }
 }
 
-function ptsNow(){ const q=currentQ(); const base=(q&&Number(q.xp))||STAGES[S.stage].pts; return base * (S.dbl?2:1); }
+function ptsNow(){ const q=currentQ(); const base=(q&&Number(q.xp))||stageXP(STAGES[S.stage].k); return base * (S.dbl?2:1); }
 function ptsLabel(p){ return '+' + p + ' XP'; }
 const CARD_ART={new:'card-swap.webp', time:'card-time.webp', double:'card-xp.webp'};
 function cardsHTML(team){
@@ -3025,7 +3138,7 @@ function cardsHTML(team){
       }
       const cc=COLORS[team%COLORS.length];
       return `<button class="hcard ${used?'used':''} ${off?'off':''}" data-c="${d.k}" aria-label="${t(d.t)}"
-        style="background:linear-gradient(160deg,${cc.a}33,${cc.b}22);border-color:${cc.a}88;box-shadow:0 0 18px -6px ${cc.a}">
+        style="--gc:${cc.a};background:linear-gradient(160deg,${cc.a}33,${cc.b}22);border-color:${cc.a}88;box-shadow:0 0 18px -6px ${cc.a}">
         <span class="ic">${CARD_ART[d.k]?`<img src="${CARD_ART[d.k]}" alt="">`:d.ic}</span><span>${t(d.t)}</span></button>`;
     }).join('')}</div>`;
 }
@@ -3992,7 +4105,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v71.1';
+window.BUILD='v71.7';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -4633,7 +4746,21 @@ body.stg-tie #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(244,11
 #qZone .qcard .hcard .ic{display:block;width:100%;height:64px;border-radius:0;background:rgba(255,255,255,.04)}
 #qZone .qcard .hcard .ic img{width:100%;height:100%;object-fit:cover;display:block}
 #qZone .qcard .hcard span:last-child{display:block;font-size:11.5px;font-weight:800;line-height:1.25;padding:6px 6px 7px;text-align:center}
-#qZone .qcard .hcard.locked{opacity:.55;filter:grayscale(.5);cursor:not-allowed}
+#qZone .qcard .hcard.locked{opacity:.34;filter:grayscale(1);cursor:not-allowed;box-shadow:none !important}
+/* v71.3: المتاح بيضيء، والمستخدم/المقفول بيهبط وبيبان مقفول */
+#qZone .qcard .hcard:not(.used):not(.locked){
+  box-shadow:0 0 0 2px var(--gc,#22d3ee), 0 0 26px -4px var(--gc,#22d3ee) !important;
+  filter:saturate(1.2) brightness(1.06);
+}
+#qZone .qcard .hcard.used{opacity:.3 !important;filter:grayscale(1) !important;box-shadow:none !important;position:relative}
+#qZone .qcard .hcard.used::after{
+  content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:34px;font-weight:900;color:#fff;background:rgba(6,10,18,.55);border-radius:14px;
+}
+#qZone .qcard .hcard.locked::after{
+  content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.28) 0 6px,transparent 6px 12px);
+  border-radius:14px;
+}
 #qZone .qcard .hcard.used{opacity:.45;filter:grayscale(1);cursor:default}
 #qZone .qcard .hcard.used::after{content:'✔';position:absolute;inset:0;display:grid;place-items:center;
   font-size:26px;color:#86efac;text-shadow:0 2px 10px #000}
