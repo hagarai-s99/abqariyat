@@ -2587,7 +2587,7 @@ function startGame(){
   S._chantDone=false; S._mapDone={}; S.pointMineOnce=false; S._startSaid=false; S._endAnnounced=false;
   S._mapShown=false; S._waitSang=false; S._warn5=false; S.dbl=false; S.dblTeam=null;
   S.cards=[]; S.streak=[]; S.answered=[]; S.stars=[]; S.pass={}; S.scores=S.scores.map(()=>0);
-  S.usedLuck=[]; S.bonus=0; S.qi=0; S.stage=0;
+  S.usedLuck=[]; S.bonus=0; S.qi=0; S.stage=0; S._pickBusy=false;
   try{ (S.bank||[]).forEach(q=>{ q._noAnsSaid=false; }); }catch(e){}
   /* v67.5: أي نوع مفيش له أسئلة في البنك يتقفل أوتوماتيك بدل ما يعيد أسئلة نوع تاني */
   S.autoOff = {};
@@ -3024,6 +3024,9 @@ function paintTimer(){
 
 function askTeam(method, cardEl){
   if(typeof method!=='string') method=null;   /* لو جاله event من onclick */
+  /* v72.3: ضغطة واحدة بس لكل سؤال — الضغط المتكرر أثناء الأنيميشن ما يغيّرش الفريق */
+  if(S._pickBusy) return;
+  S._pickBusy=true;
   const st=STAGES[S.stage];
   const teamPlan = S.plan[st.k][S.qi];
   method = method || (S.pick && S.pick[st.k]) || 'ball';
@@ -3212,6 +3215,7 @@ function fitQuestionCard(){
 window.addEventListener('resize', ()=>{ try{ fitQuestionCard(); }catch(e){} });
 
 function showQuestion(team){
+  S._pickBusy=false;
   FLOW.team = team; S.stage = FLOW.stage; S.qi = FLOW.qi;
   try{ const sb=$('#spinBtn'); if(sb){ sb.disabled=false; sb.textContent=t('ارمي الكورة'); } }catch(e){}
   const st=STAGES[S.stage], q=currentQ();
@@ -4140,7 +4144,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v72.2';
+window.BUILD='v72.3';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
