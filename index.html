@@ -895,6 +895,15 @@ document.addEventListener('DOMContentLoaded',function(){roboPhotoSync();var im=d
       </div>
       <div class="tiles" id="setupTiles"></div>
     </div>
+    <div class="card" id="studentsCard">
+      <div class="lbl">توزيع الطلبة <span style="opacity:.55;font-weight:600">— اختياري، اسم في كل سطر</span></div>
+      <textarea id="studentsPaste" rows="2" placeholder="علي&#10;منى&#10;يوسف"></textarea>
+      <div class="row" style="gap:6px;margin-top:6px">
+        <button class="btn ghost" id="shuffleTeams" style="flex:1;font-size:12.5px;padding:7px">وزّع الطلبة عشوائي</button>
+        <button class="btn ghost" id="reshuffleTeams" style="font-size:12.5px;padding:7px">وزّع تاني</button>
+      </div>
+      <div class="hint" id="distInfo" style="margin-top:5px"></div>
+    </div>
 
     </div>
     <div class="sCol" id="sColB">
@@ -908,12 +917,18 @@ document.addEventListener('DOMContentLoaded',function(){roboPhotoSync();var im=d
     </div>
 
     <div class="card">
-      <div class="lbl">المراحل — اقفلي أي مرحلة مش عايزاها</div>
+      <div class="lbl" style="display:flex;align-items:center;gap:8px">المراحل
+        <span class="mini" style="margin-inline-start:auto"><b style="opacity:.7">عدد المراحل</b>
+          <button class="secBtn" id="stgMinus">−</button><b id="stgCount">5</b><button class="secBtn" id="stgPlus">+</button></span>
+      </div>
       <div id="pickRows"></div>
     </div>
 
-    <div class="card" style="padding:7px 12px">
-      <div style="font-size:11.5px;opacity:.8;line-height:1.6">وقت السؤال الافتراضي حسب النوع: <b style="color:#fbbf24">أكمل / اختيار من متعدد 10 ث</b> · <b style="color:#34d399">الباقي 45 ث</b> — عدّليه من سطر المرحلة أو من كارت بدايتها (أقصى 120 ث)</div>
+    <div class="card" id="sessionCard">
+      <div class="lbl" style="margin:0 0 5px">وقت اللعبة</div>
+      <div class="seg" id="sessionSeg">
+        <button data-m="15">15 د</button><button data-m="20">20 د</button><button data-m="25">25 د</button><button data-m="30">30 د</button>
+      </div>
     </div>
 
     <div class="est" id="estLine"></div>
@@ -1050,16 +1065,16 @@ const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
 const KEY = 'abqariyat-v3';   /* v3: الحالة القديمة بتتطنّش عشان ما تكسرش الصفحة */
 
 const COLORS = [
-  {a:'#ff2d55',b:'#8e0038',n:'الأحمر'},
-  {a:'#0a84ff',b:'#003a8c',n:'الأزرق'},
-  {a:'#30d158',b:'#0b6b2e',n:'الأخضر'},
-  {a:'#ffd60a',b:'#8a6b00',n:'الأصفر'},
-  {a:'#bf5af2',b:'#5b1a8a',n:'البنفسجي'},
-  {a:'#ff375f',b:'#7a0a2a',n:'الزهري'},
-  {a:'#64d2ff',b:'#005f8a',n:'السماوي'},
-  {a:'#ff9f0a',b:'#8a4a00',n:'البرتقالي'},
-  {a:'#5e5ce6',b:'#242299',n:'النيلي'},
-  {a:'#00e5c0',b:'#00705e',n:'الفيروزي'}
+  {a:'#ff4d6d',b:'#a1002a',n:'الأحمر'},
+  {a:'#ff9f2e',b:'#a85a00',n:'البرتقالي'},
+  {a:'#ffd93d',b:'#8a6b00',n:'الأصفر'},
+  {a:'#3ddc84',b:'#0b6b2e',n:'الأخضر'},
+  {a:'#3d9bff',b:'#0a4fa8',n:'الأزرق'},
+  {a:'#5b6cff',b:'#1e2a9c',n:'النيلي'},
+  {a:'#c07bff',b:'#5b1a8a',n:'البنفسجي'},
+  {a:'#ff9ec7',b:'#b04a78',n:'الوردي'},
+  {a:'#ffffff',b:'#b8c2d6',n:'الأبيض'},
+  {a:'#ffc94d',b:'#9a6b00',n:'الذهبي'}
 ];
 
 /* ---------- شخصيات كرتونية ---------- */
@@ -1257,16 +1272,60 @@ const SPECIAL_STAGE_DEFS = [
   {k:'tie',   name:'ضربات الترجيح', sub:'XP مضاعف',               pts:2, sec:30, special:true},
   {k:'raise', name:'رفع الإيد',     sub:'مين رفع إيده الأول؟',    pts:1, sec:60, special:true}
 ];
+function stageTypesAll(){ try{ return sheetTypeList().filter(t=>t.n>0); }catch(e){ return []; } }
+function defaultSlotKeys(){
+  return stageTypesAll().slice().sort((a,b)=>b.n-a.n).slice(0,5).map(t=>t.k);
+}
 function rebuildStages(){
-  const types = sheetTypeList().filter(t=>t.n>0);
-  const dyn = types.map((t,i)=>({k:'s'+i, name:t.v, sub:'', pts:1, sec:60, raw:t.k}));
+  const types = stageTypesAll();
+  const byKey = new Map(types.map(t=>[t.k,t]));
+  let slots = Array.isArray(S.slots) ? S.slots.slice() : null;
+  if(!slots || !slots.length){ slots = defaultSlotKeys(); }
+  slots = slots.filter(k=>byKey.has(k));
+  if(slots.length>6) slots=slots.slice(0,6);
+  if(!slots.length && types.length) slots=[types.slice().sort((a,b)=>b.n-a.n)[0].k];
+  S.slots = slots.slice();
   STAGES.length=0;
-  dyn.forEach(s=>STAGES.push(s));
-  SPECIAL_STAGE_DEFS.forEach(s=>STAGES.push(Object.assign({},s)));
+  slots.forEach((k,i)=>{ const t=byKey.get(k); STAGES.push({k:'s'+i, name:t.v, sub:'', pts:1, sec:60, raw:k}); });
   S.stageOff = S.stageOff || {};
-  S.stageOff.press = true; S.stageOff.tie = true;   /* الخاص مش بيشتغل غير لما تفتحه */
   if(!(S.stage < STAGES.length)) S.stage = 0;
-  return dyn.length;
+  return STAGES.length;
+}
+/* v73.7: عدد الأسئلة الافتراضي محسوب من وقت اللعبة */
+function autoCounts(){
+  const open=STAGES.filter(st=>stageOn(st.k));
+  const n=Math.max(1,open.length);
+  const teams=Math.max(1,S.teams||1);
+  const budget=(Number(S.sessionMin)||20)*60;
+  const out={};
+  const cap={};
+  open.forEach(st=>{
+    out[st.k]=1;
+    cap[st.k]=Math.max(1, Math.floor(stagePoolCount(st.k)/teams));
+  });
+  const cost=k=>(stageSecOf(k)+8)*teams;
+  const total=()=>open.reduce((a,st)=>a+out[st.k]*cost(st.k),0);
+  let guard=0;
+  while(guard++<400){
+    const room=budget-total();
+    let best=null, bestCost=Infinity;
+    open.forEach(st=>{
+      if(out[st.k]>=cap[st.k]) return;
+      const c=cost(st.k);
+      if(c<=room && c<bestCost){ best=st; bestCost=c; }
+    });
+    if(!best) break;
+    out[best.k]++;
+  }
+  return out;
+}
+
+function ensureCounts(force){
+  S.perStage = S.perStage || {};
+  if(force){ S.perStage = {}; }
+  const a=autoCounts();
+  Object.keys(a).forEach(k=>{ if(force || S.perStage[k]==null) S.perStage[k]=a[k]; });
+  return a;
 }
 const DEMO_STAGE_KEYS = ['fill','why','mcq'];
 function applyDemoStages(){
@@ -1763,14 +1822,21 @@ function bidiFix(str){
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 const _bags=new WeakMap();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+/* v73.7: لكل فريق شكل مميّز — الشكل هو الفاصل مش اللون */
+const SHAPE_COUNT = 10;
+function shapeHTML(i, color, size){
+  const n=((i%SHAPE_COUNT)+SHAPE_COUNT)%SHAPE_COUNT;
+  const sz=size||11;
+  return `<i class="shp shp${n}" style="--c:${color||'#fff'};width:${sz}px;height:${sz}px"></i>`;
+}
 function teamMembers(i){
   const raw=(S.teamStudents && S.teamStudents[i]) || '';
   return String(raw).split(/[\n,،;]+/).map(x=>x.trim()).filter(Boolean).slice(0,8);
 }
-function teamName(i){ const c=COLORS[i%COLORS.length];
+function teamName(i){ const c=COLORS[i%COLORS.length]; const team=i;
   /* v63: مفيش أرقام للفرق — اللون هو الاسم */
   const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : (c.n || (LANG==='en'?'Team':'فريق'));
-  const chip=`<span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b});box-shadow:0 0 12px ${c.a}"></span>`;
+  const chip=`<span class="csw" style="box-shadow:0 0 12px ${c.a}">${shapeHTML(team, c.a, 12)}</span>`;
   return chip+`<b class="tnum" style="color:${c.a}">${nm}</b>`; }
 
 /* ---------- توزيع عادل ---------- */
@@ -2126,6 +2192,10 @@ function renderSetup(){
     </div>`;
   }).join('');
   $$('#perSeg button').forEach(b=>b.classList.toggle('on', Number(b.dataset.n)===S.per));
+  try{ ensureCounts(false); }catch(e){}
+  $$('#sessionSeg button').forEach(b=>b.classList.toggle('on', Number(b.dataset.m)===(Number(S.sessionMin)||20)));
+  const _sp=$('#studentsPaste'); if(_sp && !_sp.value) _sp.value=S.students||'';
+  renderDistInfo();
   /* v70.2: مفيش صف «كارت مساعدة كل» في الإعداد */
   renderEstimate();
   $('#bankInfo').innerHTML = S.bank.length
@@ -2145,19 +2215,19 @@ function renderSetup(){
 
 /* ---------- حاسبة الوقت التقديري ---------- */
 function estSeconds(){
-  /* v73.0: الوقت التقديري من الإعدادات الفعلية — المراحل المفتوحة وأعدادها الحقيقية */
+  /* v73.7: الوقت التقديري = مجموع (فرق × أسئلة × (ثواني النوع + 8)) */
   let sec=0;
   STAGES.forEach(st=>{
-    if(st.k==='luck'){ sec += S.teams*9; return; }
     if(!stageOn(st.k)) return;
     const pool=stagePoolCount(st.k); if(!pool) return;
-    const qs = S.teams*Math.min(stagePer(st.k), Math.max(1,Math.floor(pool/Math.max(1,S.teams))));
-    /* متوسط الإجابة الفعلي ~25 ثانية، مش المؤقت كامل */
-    const per = Math.min(stageSecOf(st.k) || 25, 25);
-    sec += qs*(per+8);
+    const cap=Math.max(1,Math.floor(pool/Math.max(1,S.teams||1)));
+    const per=Math.min(stagePer(st.k), cap);
+    if(per<1) return;
+    sec += (S.teams||1)*per*(stageSecOf(st.k)+8);
   });
   return sec;
 }
+
 /* v73.6: الوقت الافتراضي من نوع المرحلة — أكمل/اختيار 10 ث، أي نوع تاني 45 ث، أقصى 120 */
 function stageSecDefault(k){
   const st=STAGES.find(x=>x.k===k)||{};
@@ -2195,12 +2265,16 @@ function renderTeamNames(){
   const box=$('#setupNames'); if(!box) return;
   box.innerHTML = Array.from({length:S.teams},(_,i)=>{
     const c=COLORS[i%COLORS.length];
-    return `<label class="snRow" data-i="${i}">
-      <span class="csw" style="background:linear-gradient(135deg,${c.a},${c.b})"></span>
-      <input class="tname" placeholder="فريق ${i+1}" value="${esc(S.teamNames[i]||'')}">
-    </label>`;
+    const studs=(S.teamStudents&&S.teamStudents[i])||[];
+    return `<div class="teamBox" data-i="${i}" style="--tc:${c.a}">
+      <label class="snRow">
+        <span class="csw" title="شكل الفريق">${shapeHTML(i, c.a, 14)}</span>
+        <input class="tname" placeholder="الفريق ${esc(c.n)}" value="${esc(S.teamNames[i]||'')}">
+      </label>
+      <div class="studsBox">${studs.length?studs.map(x=>`<span class="stName">${esc(x)}</span>`).join(''):'<span class="stEmpty">مفيش طلبة</span>'}</div>
+    </div>`;
   }).join('');
-  box.querySelectorAll('.snRow').forEach(row=>{
+  box.querySelectorAll('.teamBox').forEach(row=>{
     const i=Number(row.dataset.i);
     row.querySelector('.tname').oninput=e=>{ S.teamNames[i]=e.target.value.trim(); try{save();}catch(_){} };
   });
@@ -2240,14 +2314,63 @@ function sheetNameColumn(){
     return out.slice(0,COLORS.length);
   }catch(e){ return []; }
 }
+
+/* v73.7: توزيع الطلبة عشوائي على الفرق — مرة واحدة قبل اللعب */
+function distributeStudents(){
+  const raw=String((S.students||'')).split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!raw.length){ toast('الصقي أسماء الطلبة الأول — اسم في كل سطر',2400); return; }
+  const names=raw.slice();
+  for(let i=names.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=names[i]; names[i]=names[j]; names[j]=t; }
+  const n=Math.max(1,S.teams||1);
+  const out={}; for(let i=0;i<n;i++) out[i]=[];
+  names.forEach((nm,i)=>{ out[i%n].push(nm); });
+  S.teamStudents=out; S.teamNames={};
+  try{save();}catch(e){}
+  renderSetup();
+}
+function renderDistInfo(){
+  const el=$('#distInfo'); if(!el) return;
+  const st=S.teamStudents||{};
+  let total=0; for(let i=0;i<(S.teams||1);i++) total+=((st[i]||[]).length);
+  el.innerHTML = total ? `اتوزّع ${numTxt(total)} طالب على ${numTxt(S.teams||1)} فرق — التوزيع بيتحسب مرة واحدة قبل اللعب ومش بيتغير في نصها.`
+                       : 'مفيش توزيع لسه — الأسماء بتظهر جوه كارت كل فريق بعد التوزيع.';
+}
+
+
+function changeStageCount(d){
+  const types=stageTypesAll(); if(!types.length) return;
+  let slots=(S.slots||[]).slice();
+  const n=slots.length+d;
+  if(n<1 || n>6) return;
+  if(d>0){
+    const next=types.slice().sort((a,b)=>b.n-a.n).find(t=>!slots.includes(t.k));
+    if(!next){ toast('كل أنواع الشيت داخلة خلاص',2000); return; }
+    slots.push(next.k);
+  } else { slots.pop(); }
+  S.slots=slots; S.plan=null; ensureCounts(true); try{save();}catch(e){} renderSetup();
+}
+/* v73.7: ✕ إلغاء المرحلة الحالية والانتقال للي بعدها فوراً */
+function skipCurrentStage(){
+  const st=STAGES[S.stage]; if(!st) return;
+  S.stageOff=S.stageOff||{}; S.stageOff[st.k]=true;
+  try{save();}catch(e){}
+  try{ stopTimer(); }catch(e){}
+  const cur=FLOW.state;
+  if(cur==='question'){ FLOW.state='answer'; flowGo('stageEnd'); return; }
+  if(cur==='picking'||cur==='answer'||cur==='stageIntro'){ flowGo('stageEnd'); return; }
+  try{ flowGo('stageEnd'); }catch(e){}
+}
+
 function renderEstimate(){
   const el=$('#estLine'); if(!el) return;
   const m=Math.round(estSeconds()/60);
-  el.className='est'+(m>45?' hot':(m>40?' warm':''));
+  const cap=Number(S.sessionMin)||20;
+  el.className='est'+((m>cap)?' hot':(m>cap-3?' warm':''));
   let qs=0; STAGES.forEach(st=>{ if(st.k==='luck'||!stageOn(st.k)) return; const pool=stagePoolCount(st.k); if(!pool) return;
     qs += S.teams*Math.min(stagePer(st.k), Math.max(1,Math.floor(pool/Math.max(1,S.teams)))); });
   el.innerHTML = `<span>${t('الوقت التقديري')}</span><b dir="ltr">≈ ${m} ${t('دقيقة')}</b><span style="opacity:.7">· ${numTxt(qs)} سؤال</span>`;
-  if(m>30) el.innerHTML += `<span class="hotmsg">أطول من 30 دقيقة — قلّلي الأسئلة أو اقفلي مرحلة</span>`;
+  if(m>cap) el.innerHTML += `<span class="hotmsg">أطول من وقت اللعبة (${numTxt(cap)} دقيقة) — قلّلي الأسئلة أو اقفلي مرحلة</span>`;
+  else if(m<cap-4) el.innerHTML += `<span class="hotmsg" style="color:#a7f3d0">فيه ${numTxt(cap-m)} دقيقة زيادة — تقدري تزوّدي أسئلة</span>`;
   /* تحذير: مراحل مالهاش أسئلة من نوعها في البنك */
   try{
     const advOpen = (()=>{ const a=$('#advPanel'); return a && !a.classList.contains('hidden'); })();
@@ -2265,38 +2388,57 @@ function renderEstimate(){
 /* ---------- طرق اختيار الفريق ---------- */
 function renderPickRows(){
   const wrap=$('#pickRows'); if(!wrap) return;
-  /* v73.2: قايمة مراحل بسيطة — اسم + مفتاح تشغيل/إيقاف. النوع من الشيت، والعدد والوقت افتراضيين */
-  try{ STAGES.forEach(st=>{ if(st.k!=='luck' && S.autoOff && S.autoOff[st.k] && stagePoolCount(st.k)>0) delete S.autoOff[st.k]; }); }catch(e){}
-  const rows=STAGES.filter(st=>st.k!=='luck');
-  rows.sort((a,b)=> (stagePoolCount(b.k)>0?1:0) - (stagePoolCount(a.k)>0?1:0));
-  wrap.innerHTML = rows.map(st=>{
-    const on=stageOn(st.k), pool=stagePoolCount(st.k);
-    return `<div class="srow3 ${on?'':'off'}" data-k="${st.k}">
-      <span class="nm">${esc(st.name)}</span>
-      <span class="cnt">${numTxt(pool)} سؤال</span>
-      <span class="mini"><b>⏱</b>
-        <button class="secBtn" data-sec="-" data-k="${st.k}" ${stageSecOf(st.k)<=10?'disabled':''}>−</button>
-        <b class="mv">${numTxt(stageSecOf(st.k))}</b>
-        <button class="secBtn" data-sec="+" data-k="${st.k}" ${stageSecOf(st.k)>=120?'disabled':''}>+</button>
-      </span>
-      <button class="sw ${on?'on':''}" data-off="${st.k}" aria-label="${on?'اقفلي المرحلة':'افتحي المرحلة'}">${on?'مفتوحة':'مقفولة'}</button>
+  const types=stageTypesAll();
+  const opts=(cur)=>types.map(t=>`<option value="${esc(t.k)}"${t.k===cur?' selected':''}>${esc(t.v)} (${numTxt(t.n)})</option>`).join('');
+  wrap.innerHTML = STAGES.map(st=>{
+    const per=stagePer(st.k), sec=stageSecOf(st.k), on=stageOn(st.k);
+    const cap=Math.max(1,Math.floor(stagePoolCount(st.k)/Math.max(1,S.teams||1)));
+    return `<div class="srow4 ${on?'':'off'}" data-k="${st.k}">
+      <select class="stType" data-k="${st.k}" aria-label="نوع المرحلة">${opts(st.raw)}</select>
+      <span class="mini" title="أسئلة لكل فريق"><b class="ic">#</b>
+        <button class="secBtn" data-cnt="-" data-k="${st.k}" ${per<=0?'disabled':''}>−</button>
+        <b class="mv">${numTxt(per)}</b>
+        <button class="secBtn" data-cnt="+" data-k="${st.k}" ${per>=cap?'disabled':''}>+</button></span>
+      <span class="mini" title="ثواني السؤال"><b class="ic">⏱</b>
+        <button class="secBtn" data-sec="-" data-k="${st.k}" ${sec<=10?'disabled':''}>−</button>
+        <b class="mv">${numTxt(sec)}</b>
+        <button class="secBtn" data-sec="+" data-k="${st.k}" ${sec>=120?'disabled':''}>+</button></span>
+      <button class="sw ${on?'on':''}" data-off="${st.k}" title="${on?'دوسي تقفلي المرحلة':'دوسي تفتحي المرحلة'}">${on?'مفتوحة ✓':'مقفولة'}</button>
     </div>`;
   }).join('');
+  const cnt=$('#stgCount'); if(cnt) cnt.textContent=numTxt(STAGES.length);
+  wrap.querySelectorAll('.stType').forEach(sel=>{
+    sel.onchange=()=>{
+      const k=sel.dataset.k, idx=STAGES.findIndex(x=>x.k===k); if(idx<0) return;
+      S.slots=S.slots||[]; S.slots[idx]=sel.value;
+      if(S.perStage) delete S.perStage[k];
+      if(S.stageSec) delete S.stageSec[k];
+      S.plan=null; ensureCounts(); try{save();}catch(e){} renderSetup();
+    };
+  });
   wrap.querySelectorAll('.secBtn').forEach(b=>{
     b.onclick=(e)=>{ e.stopPropagation();
-      const k=b.dataset.k; S.stageSec=S.stageSec||{};
-      let v=stageSecOf(k)+(b.dataset.sec==='+'?10:-10); v=Math.max(10,Math.min(v,120));
-      S.stageSec[k]=v; try{save();}catch(_){ } renderSetup(); };
+      const k=b.dataset.k; if(!k) return;
+      if(b.dataset.sec){
+        let v=stageSecOf(k)+(b.dataset.sec==='+'?10:-10);
+        v=Math.max(10,Math.min(v,120)); S.stageSec=S.stageSec||{}; S.stageSec[k]=v;
+      } else if(b.dataset.cnt){
+        const pool=stagePoolCount(k), cap=Math.max(0,Math.floor(pool/Math.max(1,S.teams||1)));
+        let v=stagePer(k)+(b.dataset.cnt==='+'?1:-1);
+        v=Math.max(0,Math.min(v,cap)); S.perStage=S.perStage||{}; S.perStage[k]=v;
+      }
+      try{save();}catch(_){}
+      renderSetup();
+    };
   });
   wrap.querySelectorAll('button[data-off]').forEach(b=>{
     b.onclick=()=>{
-      const k=b.dataset.off;
-      S.stageOff=S.stageOff||{};
+      const k=b.dataset.off; S.stageOff=S.stageOff||{};
       if(stageOn(k)){
-        const enabled=STAGES.filter(st=>st.k!=='luck' && stageOn(st.k)).length;
+        const enabled=STAGES.filter(st=>stageOn(st.k)).length;
         if(enabled<=1){ toast('لازم مرحلة واحدة على الأقل مفتوحة',2200); return; }
         S.stageOff[k]=true;
-      } else { delete S.stageOff[k]; if(S.autoOff) delete S.autoOff[k]; }
+      } else { delete S.stageOff[k]; }
       S.plan=null; try{save();}catch(e){} renderSetup();
     };
   });
@@ -2766,7 +2908,7 @@ function showStageTitle(st, onStart){
       <div class="stMeta">النوع: ${esc(stageTypesSel(st.k).join(' + ')||st.name)} · ${numTxt(stageXP(st.k))} XP للسؤال</div>
       <div class="stBtns">
         <button class="stGo" id="stGoBtn">يلا نبدأ ←</button>
-        <button class="stSkip" id="stSkipBtn">تخطي المرحلة دي</button>
+        <button class="stSkip" id="stSkipBtn" title="إلغاء المرحلة">✕ إلغاء المرحلة</button>
       </div>
       <div class="stCap">الأسئلة من الشيت · بنك المرحلة ${numTxt(stagePoolCount(st.k))} ${qWord(stagePoolCount(st.k))}</div>
     </div>`;
@@ -2869,14 +3011,15 @@ function renderScores(){
   }
   wrap.innerHTML = S.scores.map((sc,i)=>{
     const c=COLORS[i%COLORS.length];
-    const nm=(S.teamNames && S.teamNames[i]) ? String(S.teamNames[i]).slice(0,18) : '';
-    return `<div class="schip">
+    const nm=String(teamName(i)||c.n).slice(0,18);
+    const studs=(S.teamStudents&&S.teamStudents[i])||[];
+    return `<div class="schip" title="${esc(studs.join(' · '))}">
       <span class="top">
-        <span class="sq" style="background:linear-gradient(135deg,${c.a},${c.b})"></span>
-        ${nm?`<span class="nm" style="color:${c.a}">${esc(nm)}</span>`:''}
+        ${shapeHTML(i, c.a, 12)}
+        <span class="nm" style="color:${c.a}">${esc(nm)}</span>
         <span class="held">${held(i)}</span>
         <b class="xp" dir="ltr">${sc} XP</b>
-      </span>${track(i)}</div>`;
+      </span>${studs.length?`<span class="studs">${esc(studs.slice(0,3).join('، '))}${studs.length>3?' +'+numTxt(studs.length-3):''}</span>`:''}${track(i)}</div>`;
   }).join('');
 }
 function cardSize(){
@@ -4244,7 +4387,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v73.6';
+window.BUILD='v73.8';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -4332,6 +4475,18 @@ $('#edNew').onclick=()=>{ edIdx=null; renderEditor(); };
 (function(){ const np=$('#namesPaste'); if(np) np.oninput=()=>{ applyNamesPaste(np.value, true); }; })();
 
 function renderDefaultSec(){}
+(function(){
+  const seg=$('#sessionSeg');
+  if(seg) seg.onclick=(e)=>{ const b=e.target.closest('button[data-m]'); if(!b) return;
+    S.sessionMin=Number(b.dataset.m); S.plan=null; ensureCounts(true); try{save();}catch(_){} renderSetup(); };
+  const sp=$('#studentsPaste');
+  if(sp) sp.oninput=()=>{ S.students=sp.value; try{save();}catch(_){} };
+  const sh=$('#shuffleTeams'); if(sh) sh.onclick=()=>distributeStudents();
+  const rs=$('#reshuffleTeams'); if(rs) rs.onclick=()=>distributeStudents();
+  const mn=$('#stgMinus'); if(mn) mn.onclick=()=>changeStageCount(-1);
+  const pl=$('#stgPlus'); if(pl) pl.onclick=()=>changeStageCount(1);
+  document.addEventListener('click', (e)=>{ const t=e.target; if(t && t.id==='skipFab'){ e.preventDefault(); skipCurrentStage(); } });
+})();
 $('#startBtn').onclick=()=>{
   if(!S.bank || !S.bank.length){
     S.demo=true; S.teams=DEMO_TEAMS; S.per=DEMO_PER; applyDemoStages();
@@ -5116,6 +5271,80 @@ body.onsetup #scr-setup{display:block !important;grid-template-columns:none !imp
 #scr-setup #pickRows .srow3 .cnt{font-size:10.5px !important}
 #scr-setup #pickRows .srow3 .sw{font-size:10px !important;padding:2px 8px !important}
 #scr-setup #pickRows .srow3 .secBtn{width:17px !important;height:17px !important;font-size:11px !important}
+
+/* v73.7: سطور المراحل الجديدة + وقت اللعبة + توزيع الطلبة + زر الإلغاء */
+#scr-setup #pickRows{max-height:none !important;overflow:visible !important}
+#scr-setup .srow4{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);margin-bottom:4px}
+#scr-setup .srow4.off{opacity:.45}
+#scr-setup .srow4 .stType{flex:1 1 auto;min-width:0;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.16);border-radius:8px;color:#fff;font-size:12.5px;
+  font-weight:800;padding:4px 6px;height:26px}
+#scr-setup .srow4 .mini{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;white-space:nowrap}
+#scr-setup .srow4 .mini .ic{opacity:.6;font-size:10px}
+#scr-setup .srow4 .mini .mv{min-width:16px;text-align:center;font-weight:800;font-size:12px}
+#scr-setup .srow4 .secBtn{width:18px;height:18px;border-radius:6px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.06);color:#fff;font-size:11px;line-height:1;padding:0}
+#scr-setup .srow4 .sw{font-size:10px;padding:2px 7px;border-radius:999px}
+#scr-setup #studentsPaste{width:100%;box-sizing:border-box;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:5px 8px;font-size:12px;
+  line-height:1.5;color:#fff;resize:vertical;min-height:36px}
+#scr-setup .snRow{position:relative}
+#scr-setup .snRow .studs{position:absolute;bottom:-9px;inset-inline-start:8px;font-size:8.5px;opacity:.65;
+  max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#scr-setup .snames{gap:8px 6px !important}
+#scr-setup #sessionSeg{display:flex;gap:5px}
+#scr-setup #sessionSeg button{flex:1;font-size:12.5px;font-weight:800;padding:6px 4px;border-radius:9px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff}
+#scr-setup #sessionSeg button.on{background:linear-gradient(135deg,#fde68a,#f9a8d4);color:#0b1020;border-color:transparent}
+#scr-setup #distInfo{font-size:10px;opacity:.65;line-height:1.5}
+.schip .studs{display:block;font-size:8.5px;opacity:.6;margin-top:1px;max-width:120px;overflow:hidden;
+  white-space:nowrap;text-overflow:ellipsis}
+.skipFab{position:fixed;top:14px;inset-inline-start:14px;z-index:9300;width:34px;height:34px;border-radius:50%;
+  border:1px solid rgba(248,113,113,.55);background:rgba(30,10,16,.82);color:#fecaca;font-size:15px;
+  font-weight:900;display:none;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 6px 20px rgba(0,0,0,.45)}
+body.playing .skipFab{display:flex}
+
+#scr-setup .srow4{padding:2px 6px !important;margin-bottom:3px !important;height:30px;box-sizing:border-box}
+#scr-setup .srow4 .stType{height:24px !important;padding:2px 5px !important;font-size:12px !important}
+#scr-setup #sessionCard{padding:5px 12px !important}
+#scr-setup #sessionCard .lbl{margin:0 0 3px !important;font-size:11px !important}
+#scr-setup #sessionSeg button{padding:5px 4px !important;font-size:12px !important}
+#scr-setup #studentsCard{padding:5px 12px !important}
+#scr-setup #studentsCard .lbl{font-size:11px !important}
+#scr-setup #studentsPaste{min-height:32px !important}
+#scr-setup #distInfo{margin-top:3px !important}
+#scr-setup .card .hint{font-size:10px !important}
+#scr-setup #bankInfo{font-size:10px !important;line-height:1.4 !important}
+
+/* v73.7: أشكال الفرق */
+.shp{display:inline-block;flex:0 0 auto;background:var(--c,#fff);vertical-align:-2px}
+.shp0{border-radius:50%}
+.shp1{border-radius:2px}
+.shp2{clip-path:polygon(50% 0%,100% 38%,81% 100%,19% 100%,0% 38%)}
+.shp3{clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.shp4{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.shp5{clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+.shp6{clip-path:polygon(50% 100%,0 45%,0 25%,25% 0,50% 25%,75% 0,100% 25%,100% 45%)}
+.shp7{clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+.shp8{clip-path:polygon(0 35%,60% 35%,60% 0,100% 50%,60% 100%,60% 65%,0 65%)}
+.shp9{border-radius:50%/40%}
+#scr-setup .snRow .csw{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;background:none}
+.schip .shp{margin-inline-end:2px}
+
+/* v73.8: كارت لكل فريق فيه أسماء طلبته */
+#scr-setup .snames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+#scr-setup .teamBox{border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:4px 6px 3px;
+  background:rgba(255,255,255,.04);border-top:2px solid var(--tc)}
+#scr-setup .teamBox .snRow{display:flex;align-items:center;gap:5px;background:none;border:0;padding:0;height:24px}
+#scr-setup .teamBox .snRow input{font-size:12px;height:22px}
+#scr-setup .teamBox .studsBox{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px;min-height:14px}
+#scr-setup .teamBox .stName{font-size:9.5px;background:rgba(255,255,255,.10);border-radius:6px;padding:1px 5px;opacity:.9}
+#scr-setup .teamBox .stEmpty{font-size:9px;opacity:.4}
+#scr-setup .srow4 .sw.on{background:rgba(52,211,153,.18) !important;border-color:rgba(52,211,153,.65) !important;color:#a7f3d0 !important}
+#scr-setup .srow4 .sw{opacity:.55}
+#scr-setup .srow4 .sw.on{opacity:1}
 </style>
 
 <div class="roboLayer">
@@ -5133,5 +5362,6 @@ body.onsetup #scr-setup{display:block !important;grid-template-columns:none !imp
     <div class="roboBubble" id="roboBubble"><span class="who">روبو</span><span id="roboText"></span></div>
   </div>
 </div>
+<button id="skipFab" class="skipFab" title="إلغاء المرحلة الحالية">✕</button>
 </body>
 </html>
