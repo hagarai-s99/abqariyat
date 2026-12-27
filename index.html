@@ -896,9 +896,9 @@ document.addEventListener('DOMContentLoaded',function(){roboPhotoSync();var im=d
       </div>
       <div class="lbl" style="margin-top:12px">كارت مساعدة كل</div>
       <div class="seg" id="unlockSeg">
+        <button data-u="2" class="on">سؤالين</button>
         <button data-u="3">3 أسئلة</button>
-        <button data-u="4" class="on">4 أسئلة</button>
-        <button data-u="5">5 أسئلة</button>
+        <button data-u="4">4 أسئلة</button>
       </div>
       <div class="est" id="estLine"></div>
     </div>
@@ -1751,6 +1751,19 @@ function teamName(i){ const c=COLORS[i%COLORS.length];
   return chip+`<b class="tnum" style="color:${c.a}">${nm}</b>`; }
 
 /* ---------- توزيع عادل ---------- */
+/* v70.0: عتبات الكروت = نفس رقم «كارت مساعدة كل» في الإعداد — نص واحد وسلوك واحد */
+function cardSteps(){
+  const n=Math.max(1, Number(S.unlockEvery)||2);
+  const activeStages=STAGES.filter(st=>st.k!=='luck'&&stageOn(st.k)).length||1;
+  const maxT=Math.max(n, (Number(S.per)||2)*activeStages);
+  const out=[n];
+  out.push(Math.min(2*n, Math.max(n+1, maxT)));
+  out.push(Math.min(3*n, maxT));
+  /* ترتيب تصاعدي بدون تكرار */
+  const uniq=[...new Set(out)].sort((a,b)=>a-b);
+  while(uniq.length<3) uniq.push(uniq[uniq.length-1]+1);
+  return uniq.slice(0,3);
+}
 function fairOrder(teams, per){
   const base=[]; for(let t=0;t<teams;t++) for(let k=0;k<per;k++) base.push(t);
   shuffle(base);
@@ -1984,6 +1997,8 @@ const DEMO_TEAMS=3, DEMO_PER=2;
 /* ---------- تنقّل الشاشات ---------- */
 function showScreen(name){
   S.screen=name;
+  /* v70.0: شاشة النتيجة مالهاش سكرول */
+  try{ document.body.style.overflow = (name==='end') ? 'hidden' : ''; }catch(e){}
   document.body.classList.toggle('playing', name==='play');
   document.body.classList.toggle('onsetup', name==='setup');
   document.body.classList.toggle('onintro', name==='intro');
@@ -2017,7 +2032,7 @@ function renderSetup(){
     </div>`;
   }).join('');
   $$('#perSeg button').forEach(b=>b.classList.toggle('on', Number(b.dataset.n)===S.per));
-  const ue=Number(S.unlockEvery)||3;
+  const ue=Number(S.unlockEvery)||2;
   $$('#unlockSeg button').forEach(b=>b.classList.toggle('on', Number(b.dataset.u)===ue));
   renderEstimate();
   $('#bankInfo').innerHTML = S.bank.length
@@ -2434,8 +2449,26 @@ function startGame(){
     });
   }catch(e){}
   S.plan = buildPlan();
+  /* v70.0: مفيش سؤال يتكرر لنفس الفريق في مراحل مختلفة */
   S.qmap = {};
-  STAGES.forEach(st=>{ if(st.k!=='luck') S.qmap[st.k]=questionsFor(st.k, S.plan[st.k].length); });
+  (function(){
+    const usedByTeam={};
+    STAGES.forEach(st=>{
+      if(st.k==='luck') return;
+      const order=S.plan[st.k]||[];
+      const pool=(st.k==='raise') ? S.bank.slice() : S.bank.filter(q=>q.t===st.k);
+      if(!pool.length){ S.qmap[st.k]=questionsFor(st.k, order.length); return; }
+      let deck=shuffleArr(pool); const out=[];
+      order.forEach(team=>{
+        usedByTeam[team]=usedByTeam[team]||new Set();
+        let i=deck.findIndex(q=>!usedByTeam[team].has(q));
+        if(i<0){ deck=shuffleArr(pool); i=deck.findIndex(q=>!usedByTeam[team].has(q)); }
+        const pick = i>=0 ? deck.splice(i,1)[0] : pool[0];
+        usedByTeam[team].add(pick); out.push(pick);
+      });
+      S.qmap[st.k]=out;
+    });
+  })();
   S.stage=0; S.qi=0; S.started=true; S.usedLuck=[]; S.dbl=false; S.introDone={}; S.bonus=0;
   S._startSaid=false; S._endAnnounced=false; S._mapShown=false;
   stopMusic();
@@ -2501,14 +2534,14 @@ function stageMapHTML(cur){
   const curSt=(cur!=null && STAGES[cur])?STAGES[cur]:null;
   const head=curSt?`<div class="mapNow" style="color:${ACC[curSt.k]||'#a5b4fc'}">${t(curSt.name)}</div><div class="mapSub">مرحلة ${arNum(cur+1)}</div>`:'<div class="mapNow">خريطة المراحل</div>';
   return `<div class="mapWrap">${head}${rows}
-    <div class="mapCardsH">الكروت — صح ورا بعض لكل فريق</div>
+    <div class="mapCardsH">الكروت — ${numTxt(cardSteps()[0])} / ${numTxt(cardSteps()[1])} / ${numTxt(cardSteps()[2])} صح ورا بعض لكل فريق</div>
     <div class="mapCardsRow">
       <div class="mapCard"><img class="mcArt" src="card-time.webp" alt=""><b>وقت زيادة</b>
-        <span class="mcCond">${numTxt(3)} صح ورا بعض</span><span class="mcGive">+15 ثانية على مؤقت السؤال</span></div>
+        <span class="mcCond">${numTxt(cardSteps()[0])} صح ورا بعض</span><span class="mcGive">+15 ثانية على مؤقت السؤال</span></div>
       <div class="mapCard"><img class="mcArt" src="card-swap.webp" alt=""><b>بدل السؤال</b>
-        <span class="mcCond">${numTxt(6)} صح ورا بعض</span><span class="mcGive">يبدّل السؤال بسؤال تاني من نفس النوع</span></div>
+        <span class="mcCond">${numTxt(cardSteps()[1])} صح ورا بعض</span><span class="mcGive">يبدّل السؤال بسؤال تاني من نفس النوع</span></div>
       <div class="mapCard"><img class="mcArt" src="card-xp.webp" alt=""><b>مضاعفة XP</b>
-        <span class="mcCond">${numTxt(9)} صح ورا بعض</span><span class="mcGive">الإجابة الصح في السؤال بتدي XP مضاعف</span></div>
+        <span class="mcCond">${numTxt(cardSteps()[2])} صح ورا بعض</span><span class="mcGive">الإجابة الصح في السؤال بتدي XP مضاعف</span></div>
     </div>
     <button class="btn full" id="mapGo" style="margin-top:10px;font-size:17px;padding:13px">يلا نبدأ</button></div>`;
 }
@@ -3186,12 +3219,12 @@ function score(team, pts, ok){
   S.streak = S.streak || [];
   if(ok){
     S.streak[team]=(S.streak[team]||0)+1;
-    /* v68.8: كارت لكل 3 صح ورا بعض — 3 وقت، 6 بدل السؤال، 9 مضاعفة XP */
-    const _st=S.streak[team];
+    /* v70.0: الكروت بتفتح على العتبات المعلنة نفسها */
+    const _st=S.streak[team], _cs=cardSteps();
     S.cards = S.cards || []; S.cards[team]=S.cards[team]||{new:null,time:null,double:null};
-    if(_st===3){ S.cards[team].time=true; FLOW.wonCard='time'; }
-    if(_st===6){ S.cards[team].new=true; FLOW.wonCard='new'; }
-    if(_st===9){ S.cards[team].double=true; FLOW.wonCard='double'; }
+    if(_st===_cs[0] && !S.cards[team].time){ S.cards[team].time=true; FLOW.wonCard='time'; }
+    else if(_st===_cs[1] && !S.cards[team].new){ S.cards[team].new=true; FLOW.wonCard='new'; }
+    else if(_st===_cs[2] && !S.cards[team].double){ S.cards[team].double=true; FLOW.wonCard='double'; }
     S.scores[team]=(S.scores[team]||0)+pts;
     S.stars = S.stars || []; S.stars[team]=(S.stars[team]||0)+1;
     sfx.right(); sfx.ding();
@@ -3222,9 +3255,11 @@ function score(team, pts, ok){
   save();
   const _seq=FLOW.seq;
   const _won = ok ? (FLOW.wonCard||null) : null; FLOW.wonCard=null;   /* v68.9: كارت اتكسب في السؤال ده */
+  /* v70.0: الغلط بيعرض الإجابة الصح قبل ما يقفل السؤال */
+  if(!ok){ try{ revealAnswer(currentQ(), false); }catch(e){} }
   const goNext=()=>{ if(FLOW.seq===_seq) nextQ(); };
   if(_won){ showCardWon(team, _won, ()=>setTimeout(goNext, 200)); }
-  else { setTimeout(goNext, window.__FAST?90:(ok?900:700)); }
+  else { setTimeout(goNext, window.__FAST?90:(ok?900:1900)); }
 }
 function noAnswerVoice(){
   const lines=(R().noAnswer)||null;
@@ -3254,9 +3289,14 @@ function startTimer(sec){
     if(timerLeft===5 && sec>6 && !S._warn5){ S._warn5=true; sfx.warn(); roboSay(pick(R().warn10),2400,'warn10'); }
     if(timerLeft<=5 && timerLeft>0) sfx.tick();
     if(timerLeft<=0){
-      stopTimer(); const q=currentQ(); revealAnswer(q,null);
+      stopTimer();
+      /* v70.0: الوقت خلص — صح وغلط مقفولين والسؤال بيتحسب غلط */
+      try{ const okB=$('#okBtn'), noB=$('#noBtn');
+        if(okB){ okB.disabled=true; okB.classList.add('locked'); }
+        if(noB){ noB.disabled=true; noB.classList.add('locked'); }
+      }catch(e){}
       sfx.timeUp(); roboSay(pick(R().timeout),2600,'timeout');
-      showSkipBtn();
+      try{ score(FLOW.team||0, 0, false); }catch(e){ revealAnswer(currentQ(),false); showSkipBtn(); }
     }
   },1000);
 }
@@ -3903,7 +3943,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v69.9';
+window.BUILD='v70.0';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -4531,6 +4571,24 @@ body.stg-tie #scr-play{background:radial-gradient(120% 90% at 50% 0%,rgba(244,11
   .introRobo{width:150px;height:150px}
   .introSub{margin-bottom:8px}
   .introGo{padding:12px !important}
+}
+
+/* ===== v70.0: شاشة النتيجة كاملة من غير سكرول + كروت أكبر على شاشة الفصل ===== */
+@media (min-width:901px){
+  #scr-end{min-height:0 !important;height:calc(100dvh - 84px);justify-content:center !important;overflow:hidden}
+  #scr-end .card{padding:14px 18px !important;max-height:100%;overflow:auto}
+  #scr-end #endWin{font-size:23px !important;margin-bottom:8px !important}
+  #scr-end .podium{margin-top:6px !important}
+  #scr-end .podium .prow{padding:6px 10px !important;margin-bottom:6px !important}
+  #scr-end #againBtn{margin-top:10px !important}
+  body.playing #playTiles .tile .char{max-width:112px}
+  body.playing #playTiles{gap:18px}
+  body.playing .qcard .qtext{font-size:clamp(26px,2.1vw,34px)}
+}
+@media (min-width:901px) and (max-height:760px){
+  #scr-end #endWin{font-size:19px !important}
+  #scr-end .podium .prow{padding:4px 8px !important;margin-bottom:4px !important}
+  #scr-end .podium .prow .nm{font-size:15px}
 }
 </style>
 
