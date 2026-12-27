@@ -894,12 +894,6 @@ document.addEventListener('DOMContentLoaded',function(){roboPhotoSync();var im=d
         <button data-n="3" class="on">3 أسئلة</button>
         <button data-n="4">4 أسئلة</button>
       </div>
-      <div class="lbl" style="margin-top:12px">كارت مساعدة كل</div>
-      <div class="seg" id="unlockSeg">
-        <button data-u="3" class="on">3 أسئلة</button>
-        <button data-u="4">4 أسئلة</button>
-        <button data-u="5">5 أسئلة</button>
-      </div>
       <div class="est" id="estLine"></div>
     </div>
 
@@ -1753,7 +1747,7 @@ function teamName(i){ const c=COLORS[i%COLORS.length];
 /* ---------- توزيع عادل ---------- */
 /* v70.0: عتبات الكروت = نفس رقم «كارت مساعدة كل» في الإعداد — نص واحد وسلوك واحد */
 function cardSteps(){
-  const n=Math.max(1, Number(S.unlockEvery)||3);
+  const n=3;   /* v70.2: الكروت ثابتة 3 / 6 / 9 — مفيش تحكم من الإعداد */
   const activeStages=STAGES.filter(st=>st.k!=='luck'&&stageOn(st.k)).length||1;
   const maxT=Math.max(n, (Number(S.per)||2)*activeStages);
   /* v70.1: العتبات = n و 2n و 3n زي ما هي محددة (3 / 6 / 9 افتراضياً) */
@@ -2027,8 +2021,7 @@ function renderSetup(){
     </div>`;
   }).join('');
   $$('#perSeg button').forEach(b=>b.classList.toggle('on', Number(b.dataset.n)===S.per));
-  const ue=Number(S.unlockEvery)||3;
-  $$('#unlockSeg button').forEach(b=>b.classList.toggle('on', Number(b.dataset.u)===ue));
+  /* v70.2: مفيش صف «كارت مساعدة كل» في الإعداد */
   renderEstimate();
   $('#bankInfo').innerHTML = S.bank.length
     ? tt('عندك {n} سؤال:',{n:`<b>${S.bank.length}</b>`}) + ' ' + STAGES.filter(s=>s.k!=='luck').map(s=>{
@@ -3571,7 +3564,7 @@ function roboThrow(ms){
 }
 
 /* ---------- الأحداث ---------- */
-$$('#unlockSeg button').forEach(b=>{ b.onclick=()=>{ S.unlockEvery=Number(b.dataset.u); save(); renderSetup(); }; });
+/* v70.2: العتبات ثابتة 3 / 6 / 9 */
 
 /* ================= v63 ================= */
 let introSaid=false;
@@ -3938,7 +3931,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v70.1';
+window.BUILD='v70.2';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
