@@ -378,6 +378,8 @@ body.playing .wrap>section:not(#scr-play){flex:1}
   transition:transform .18s ease}
 .tbox3:active{transform:translateY(-3px) scale(.985)}
 .tbox3.gone{opacity:.18;pointer-events:none;filter:grayscale(.7)}
+@keyframes chestBob{0%,100%{transform:scale(.92) translateY(0)}50%{transform:scale(.92) translateY(-7px)}}
+.chest3:not(.open){animation:chestBob 3.2s ease-in-out infinite}
 .chest3{--w:104px;--h:56px;--d:70px;--lh:20px;
   --wood1:#4a2c17;--wood2:#2a170c;--wood3:#6b4222;--iron1:#8d99a6;--iron2:#3b4552;
   --gold1:#ffe9a8;--gold2:#c98b1e;--gold3:#7a4d05;
@@ -2644,9 +2646,30 @@ function wireDragBall(){
     t.addEventListener('touchcancel',cancel,{passive:true});
   });
 }
+/* v73.31: المراحل بقت خانات (s0..s4)، فطريقة اختيار الفريق لازم تتحدد من نوع المرحلة في الشيت
+   — قبل كده كان بيقرا S.pick['s0'] اللي مش موجود، فكل المراحل بقت كورة والعجلة والصناديق اختفوا */
+const RAW_PICK = {
+  'أكمل':'ball', 'مصطلح علمي':'wheel', 'علل':'wheel', 'ماذا يحدث إذا':'boxes',
+  'صوب':'boxes', 'قارن':'wheel', 'اذكر أهمية':'ball', 'كيف يستدل':'boxes',
+  'حدد العوامل المؤثرة':'wheel', 'عرف':'ball', 'اختيار':'boxes', 'ضغط':'wheel', 'ترجيح':'ball'
+};
+function pickMethodFor(st){
+  if(!st) return 'ball';
+  if(st.k==='raise') return 'raise';
+  if(S.pick && S.pick[st.k]) return S.pick[st.k];
+  const raw=String(st.raw||'').trim();
+  if(S.pick && S.pick[raw]) return S.pick[raw];
+  if(RAW_PICK[raw]) return RAW_PICK[raw];
+  const key=Object.keys(TYPE_ALIASES).filter(k=>TYPE_ALIASES[k].some(a=>raw===a||raw.indexOf(a)===0))[0];
+  if(key && S.pick && S.pick[key]) return S.pick[key];
+  /* نوع مش معروف: ننوّع بالدور عشان الحصة متبقاش كلها كورة */
+  const open=STAGES.filter(x=>x.k!=='raise');
+  const idx=Math.max(0,open.indexOf(st));
+  return ['ball','wheel','boxes'][idx%3];
+}
 function renderPicker(){
   const st=STAGES[S.stage];
-  const method = (S.pick && S.pick[st.k]) || 'ball';
+  const method = pickMethodFor(st);
   const zone=$('#pickZone');
   zone.classList.remove('hidden');
   /* v66.2: ممنوع نعيد بناء المنطقة والطالب بيسحب الكورة (كان بيلغي السحب في نص الطريق) */
@@ -2702,14 +2725,57 @@ function renderPicker(){
   }
 }
 
+/* v73.31: صندوق كرتوني طفولي — ألوان فاتحة، حواف مدوّرة، وشوش لطيفة (بدل صورة الصندوق الغامق) */
+function chestGrads(){
+  return '<defs>'
+    +'<linearGradient id="cbLid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD98A"/><stop offset="1" stop-color="#FBAE45"/></linearGradient>'
+    +'<linearGradient id="cbBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC061"/><stop offset="1" stop-color="#F08B2C"/></linearGradient>'
+    +'<linearGradient id="cbGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEE8A"/><stop offset="1" stop-color="#F7C81F"/></linearGradient>'
+    +'<linearGradient id="cbIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6C9"/><stop offset="1" stop-color="#FFD86B"/></linearGradient>'
+    +'</defs>';
+}
+function chestClosedSVG(){
+  return '<svg class="chestclosed" viewBox="0 0 120 96" xmlns="http://www.w3.org/2000/svg">'
+    +chestGrads()
+    +'<ellipse cx="60" cy="90" rx="38" ry="5.5" fill="#000" opacity=".26"/>'
+    +'<rect x="14" y="46" width="92" height="38" rx="13" fill="url(#cbBody)" stroke="#C4691B" stroke-width="3"/>'
+    +'<path d="M14 46 Q14 24 60 24 Q106 24 106 46 Z" fill="url(#cbLid)" stroke="#C4691B" stroke-width="3" stroke-linejoin="round"/>'
+    +'<ellipse cx="46" cy="30" rx="14" ry="5" fill="#fff" opacity=".35"/>'
+    +'<rect x="26" y="26" width="11" height="56" rx="5.5" fill="url(#cbGold)" stroke="#D9A112" stroke-width="2.4"/>'
+    +'<rect x="83" y="26" width="11" height="56" rx="5.5" fill="url(#cbGold)" stroke="#D9A112" stroke-width="2.4"/>'
+    +'<circle cx="49" cy="35" r="4.6" fill="#3A2410"/><circle cx="71" cy="35" r="4.6" fill="#3A2410"/>'
+    +'<circle cx="50.6" cy="33.4" r="1.7" fill="#fff"/><circle cx="72.6" cy="33.4" r="1.7" fill="#fff"/>'
+    +'<path d="M53 42 q7 5 14 0" stroke="#3A2410" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    +'<rect x="52" y="56" width="16" height="16" rx="5" fill="url(#cbGold)" stroke="#D9A112" stroke-width="2.4"/>'
+    +'<circle cx="60" cy="63" r="2.7" fill="#8A5A08"/>'
+    +'</svg>';
+}
+function chestOpenSVG(){
+  return '<svg class="chestimg" viewBox="0 0 120 96" xmlns="http://www.w3.org/2000/svg">'
+    +chestGrads()
+    +'<ellipse cx="60" cy="90" rx="38" ry="5.5" fill="#000" opacity=".26"/>'
+    +'<path d="M14 40 Q14 20 60 20 Q106 20 106 40 Z" fill="url(#cbLid)" stroke="#C4691B" stroke-width="3" stroke-linejoin="round" transform="rotate(-22 60 40)"/>'
+    +'<rect x="14" y="46" width="92" height="38" rx="13" fill="url(#cbBody)" stroke="#C4691B" stroke-width="3"/>'
+    +'<rect x="20" y="44" width="80" height="14" rx="7" fill="url(#cbIn)"/>'
+    +'<ellipse cx="60" cy="44" rx="30" ry="9" fill="#FFE87A" opacity=".85"/>'
+    +'<rect x="26" y="46" width="11" height="36" rx="5.5" fill="url(#cbGold)" stroke="#D9A112" stroke-width="2.4"/>'
+    +'<rect x="83" y="46" width="11" height="36" rx="5.5" fill="url(#cbGold)" stroke="#D9A112" stroke-width="2.4"/>'
+    +'<path d="M40 30 l2.6 6.2 6.2 2.6 -6.2 2.6 -2.6 6.2 -2.6 -6.2 -6.2 -2.6 6.2 -2.6z" fill="#FFF7C9"/>'
+    +'<path d="M82 24 l2.2 5.2 5.2 2.2 -5.2 2.2 -2.2 5.2 -2.2 -5.2 -5.2 -2.2 5.2 -2.2z" fill="#FFF7C9"/>'
+    +'<circle cx="60" cy="22" r="3.4" fill="#FFF7C9"/>'
+    +'<circle cx="52" cy="62" r="4.4" fill="#3A2410"/><circle cx="68" cy="62" r="4.4" fill="#3A2410"/>'
+    +'<circle cx="53.5" cy="60.5" r="1.6" fill="#fff"/><circle cx="69.5" cy="60.5" r="1.6" fill="#fff"/>'
+    +'<path d="M54 70 q6 5 12 0" stroke="#3A2410" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    +'</svg>';
+}
 function chestHTML(ti){
   const _c=(ti!=null && COLORS[ti%COLORS.length])?COLORS[ti%COLORS.length]:null;
   const _st=_c?` style="--wood1:${_c.b};--wood2:${_c.b}cc;--wood3:${_c.a};--gold1:#ffffff;--gold2:${_c.a};--gold3:${_c.b}"`:'';
   return `<span class="chest3"${_st}>
     <span class="sc3">
       <span class="shd3"></span><span class="bem3"></span><span class="ri3"></span><span class="mo3"></span><span class="li3"></span>
-      <img class="chestclosed" src="img3.png" alt="">
-      <img class="chestimg" src="img4.png" alt="">
+      ${chestClosedSVG()}
+      ${chestOpenSVG()}
       <span class="bd3">
         <span class="fc3 f-fr"><span class="st3 a"></span><span class="st3 b"></span><span class="rv3"></span>
           <span class="lk3"><span class="sh3"></span><span class="pl3"></span></span></span>
@@ -4524,7 +4590,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v73.30';
+window.BUILD='v73.31';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
