@@ -857,6 +857,14 @@ body .roboSVG{filter:none !important;animation:none !important}
 #wheelWrap>svg{width:100%;height:100%}
 #wheelWrap .hub svg{width:22px;height:22px}
 body:not(.playing) .wrap{padding-bottom:150px}
+/* v73.51: شاشات البداية والنهاية مش وراها زراير ثابتة — مفيش داعي لمساحة الـ150 بكسل (كانت بتعمل سكرول على اللابتوب) */
+body:not(.playing) .wrap:has(#scr-intro:not(.hidden)){padding-bottom:14px}
+body:not(.playing) .wrap:has(#scr-end:not(.hidden)){padding-bottom:12px}
+@media (max-width:520px){
+  /* v73.51: شاشة الإعداد على الموبايل — الصفحة تبقى بطول الشاشة، والمحتوى بيتسكرول جوه الشاشة نفسها */
+  body:not(.playing) .wrap:has(#scr-setup:not(.hidden)){padding-bottom:70px}
+  #scr-setup{overflow-y:auto;-webkit-overflow-scrolling:touch}
+}
 </style>
 </head>
 <script>/* v63: روبو SVG احتياطي بس لو الصورة مش موجودة */
@@ -1506,10 +1514,26 @@ const I18N = { en: {
  "أو الصقي الأسئلة هنا سطر لكل سؤال: <b>النوع | السؤال | أ | ب | ج | د | الإجابة</b><br>النوع: أكمل / اختيار / ضغط / ترجيح (أو اتركيه فاضي ونجزّعها أنا).": "Or paste the questions here, one per line: <b>type | question | A | B | C | D | answer</b><br>Type: fill / choice / pressure / tie-break (or leave it empty and I will spread them).",
  "مثال:<br>اختيار | ناتج 7 × 8 = | 54 | 56 | 58 | 64 | 56<br>أكمل | الماء يغلي عند درجة ... | | | | | 100": "Example:<br>choice | 7 × 8 = | 54 | 56 | 58 | 64 | 56<br>fill | Water boils at ... | | | | | 100",
  "سؤال {i} من {n}": "Question {i} of {n}",
- "فريق {i}": "Team {i}"
+ "فريق {i}": "Team {i}",
+ "أكمل":"Complete","علل":"Explain","ماذا يحدث":"What happens","اختيار من متعدد":"Multiple choice",
+ "تحت الضغط":"Under pressure","ضربات الترجيح":"Tie-breaker","رفع الإيد":"Hands up",
+ "عرف":"Define","مصطلح علمي":"Scientific term",
+ "كمّلوا الجملة":"Complete the sentence","اشرحي السبب":"Explain the reason",
+ "توقّعي اللي هيحصل":"Predict what happens","اختاروا الإجابة الصح":"Pick the right answer",
+ "30 ثانية بس":"30 seconds only","XP مضاعف":"Double XP","مين رفع إيده الأول؟":"Who raised a hand first?",
+ "مفتوحة ✓":"Open ✓","مقفولة":"Locked",
+ "اضغط لإغلاق المرحلة":"Click to close the stage","اضغط لفتح المرحلة":"Click to open the stage",
+ "15 د":"15 min","20 د":"20 min","25 د":"25 min","30 د":"30 min",
+ "مرحلة «{s}»: لا يوجد أي سؤال من نوع «{s}» في الشيت (0 صف) — تم إغلاق المرحلة، ولن تأخذ أسئلة من نوع آخر.":"Stage «{s}»: no questions of that type in the sheet (0 rows) — the stage was closed and will not take questions from another type.",
+ "صح":"correct","سؤال":"question","صحيحة متتالية":"in a row","صحيحة متتالية لكل فريق":"in a row per team",
+ "البطاقات":"Cards","وقت زيادة":"Extra time","بدّل السؤال":"Change the question","مضاعفة XP":"Double XP","خصم نقطة":"Deduct a point",
+ "+15 ثانية على مؤقت السؤال":"+15 seconds on the question timer",
+ "يبدّل السؤال بسؤال تاني من نفس النوع":"Replaces the question with another of the same type",
+ "الإجابة الصح في السؤال بتدي XP مضاعف":"A correct answer gives double XP",
+ "الفريق يختار فريقاً آخر ويخصم منه نقطة":"The team picks another team and deducts a point from it",
+ "مرحلة":"Stage","هيا نبدأ":"Let's start"
 } };
-/* v73.39: أسماء المراحل تفضل بالعربي حتى في وضع الإنجليزي */
-['عرف','علل','مصطلح علمي','أكمل','ماذا يحدث','اختيار من متعدد','تحت الضغط','ضربات الترجيح','رفع الإيد','أكملوا الجملة'].forEach(k=>{ delete I18N.en[k]; });
+/* v73.51: أسماء المراحل بقيت بتترجم في وضع الإنجليزي (كانت مقصودة عربي في v73.39) */
 const I18N_BACK={}; for(const k in I18N.en) I18N_BACK[I18N.en[k]]=k;
 let LANG='ar';
 function t(s){ if(s==null) return ''; return LANG==='en' ? (I18N.en[s]||s) : (I18N_BACK[s]||s); }
@@ -2532,7 +2556,7 @@ function renderEstimate(){
   el.className='est'+((m>cap)?' hot':(m>cap-3?' warm':''));
   let qs=0; STAGES.forEach(st=>{ if(st.k==='luck'||!stageOn(st.k)) return; const pool=stagePoolCount(st.k); if(!pool) return;
     qs += Math.min((S.teams||1)*Math.max(1,stagePer(st.k)), pool); });
-  el.innerHTML = `<span>${t('الوقت التقديري')}</span><b dir="ltr">≈ ${m} ${t('دقيقة')}</b><span style="opacity:.7">· ${numTxt(qs)} سؤال</span>`;
+  el.innerHTML = `<span>${t('الوقت التقديري')}</span><b dir="ltr">≈ ${m} ${t('دقيقة')}</b><span style="opacity:.7">· ${numTxt(qs)} ${t('سؤال')}</span>`;
   if(m>cap) el.innerHTML += `<span class="hotmsg">أطول من الوقت المحدد (${numTxt(cap)} دقيقة) — عادي، الوقت اقتراح والمهم تغطية الأسئلة</span>`;
   else if(m<cap-4) el.innerHTML += `<span class="hotmsg" style="color:#a7f3d0">فيه ${numTxt(cap-m)} دقيقة زيادة — يمكنك إضافة أسئلة</span>`;
   /* تحذير: مراحل مالهاش أسئلة من نوعها في البنك */
@@ -2578,7 +2602,7 @@ function renderPickRows(){
         <button class="secBtn" data-sec="-" data-k="${st.k}" ${sec<=10?'disabled':''}>−</button>
         <b class="mv">${numTxt(sec)}</b>
         <button class="secBtn" data-sec="+" data-k="${st.k}" ${sec>=120?'disabled':''}>+</button></span>
-      <button class="sw ${on?'on':''}" data-off="${st.k}" title="${on?'اضغط لإغلاق المرحلة':'اضغط لفتح المرحلة'}">${on?'مفتوحة ✓':'مقفولة'}</button>
+      <button class="sw ${on?'on':''}" data-off="${st.k}" title="${on?t('اضغط لإغلاق المرحلة'):t('اضغط لفتح المرحلة')}">${on?t('مفتوحة ✓'):t('مقفولة')}</button>
     </div>`;
   }).join('');
   const cnt=$('#stgCount'); if(cnt) cnt.textContent=numTxt(STAGES.length);
@@ -3063,18 +3087,18 @@ function stageMapHTML(cur){
     </div>`;
   }).join('');
   const curSt=(cur!=null && STAGES[cur])?STAGES[cur]:null;
-  const head=curSt?`<div class="mapNow" style="color:${colOf(curSt,0)}">${t(curSt.name)}</div><div class="mapSub">مرحلة ${arNum(cur+1)}</div>`:'<div class="mapNow">خريطة المراحل</div>';
+  const head=curSt?`<div class="mapNow" style="color:${colOf(curSt,0)}">${t(curSt.name)}</div><div class="mapSub">${t('مرحلة')} ${arNum(cur+1)}</div>`:'<div class="mapNow">خريطة المراحل</div>';
   return `<div class="mapWrap">${head}${rows}
-    <div class="mapCardsH">البطاقات — ${numTxt(cardSteps()[0])} / ${numTxt(cardSteps()[1])} / ${numTxt(cardSteps()[2])} / ${numTxt(cardSteps()[3])} صحيحة متتالية لكل فريق</div>
+    <div class="mapCardsH">${t('البطاقات')} — ${numTxt(cardSteps()[0])} / ${numTxt(cardSteps()[1])} / ${numTxt(cardSteps()[2])} / ${numTxt(cardSteps()[3])} ${t('صحيحة متتالية لكل فريق')}</div>
     <div class="mapCardsRow">
-      <div class="mapCard"><img class="mcArt" src="card-time.webp" alt=""><b>وقت زيادة</b>
-        <span class="mcCond">${numTxt(cardSteps()[0])} صحيحة متتالية</span><span class="mcGive">+15 ثانية على مؤقت السؤال</span></div>
-      <div class="mapCard"><img class="mcArt" src="card-swap.webp" alt=""><b>بدّل السؤال</b>
-        <span class="mcCond">${numTxt(cardSteps()[1])} صحيحة متتالية</span><span class="mcGive">يبدّل السؤال بسؤال تاني من نفس النوع</span></div>
-      <div class="mapCard"><img class="mcArt" src="card-xp.webp" alt=""><b>مضاعفة XP</b>
-        <span class="mcCond">${numTxt(cardSteps()[2])} صحيحة متتالية</span><span class="mcGive">الإجابة الصح في السؤال بتدي XP مضاعف</span></div>
-      <div class="mapCard"><span class="mcArt mcNum">−1</span><b>خصم نقطة</b>
-        <span class="mcCond">${numTxt(cardSteps()[3])} صحيحة متتالية</span><span class="mcGive">الفريق يختار فريقاً آخر ويخصم منه نقطة</span></div>
+      <div class="mapCard"><img class="mcArt" src="card-time.webp" alt=""><b>${t('وقت زيادة')}</b>
+        <span class="mcCond">${numTxt(cardSteps()[0])} صحيحة متتالية</span><span class="mcGive">${t('+15 ثانية على مؤقت السؤال')}</span></div>
+      <div class="mapCard"><img class="mcArt" src="card-swap.webp" alt=""><b>${t('بدّل السؤال')}</b>
+        <span class="mcCond">${numTxt(cardSteps()[1])} صحيحة متتالية</span><span class="mcGive">${t('يبدّل السؤال بسؤال تاني من نفس النوع')}</span></div>
+      <div class="mapCard"><img class="mcArt" src="card-xp.webp" alt=""><b>${t('مضاعفة XP')}</b>
+        <span class="mcCond">${numTxt(cardSteps()[2])} صحيحة متتالية</span><span class="mcGive">${t('الإجابة الصح في السؤال بتدي XP مضاعف')}</span></div>
+      <div class="mapCard"><span class="mcArt mcNum">−1</span><b>${t('خصم نقطة')}</b>
+        <span class="mcCond">${numTxt(cardSteps()[3])} صحيحة متتالية</span><span class="mcGive">${t('الفريق يختار فريقاً آخر ويخصم منه نقطة')}</span></div>
     </div>
     <button class="btn full" id="mapGo" style="margin-top:10px;font-size:17px;padding:13px">هيا نبدأ</button></div>`;
 }
@@ -3308,8 +3332,8 @@ function renderTiles(){
 function renderPlay(){
   document.body.classList.remove('qopen');
   const st=STAGES[S.stage];
-  $('#pStage').textContent = st.name;
-  $('#pSub').textContent = st.sub;
+  $('#pStage').textContent = t(st.name);
+  $('#pSub').textContent = t(st.sub);
   const total = st.k==='luck' ? S.teams : S.plan[st.k].length;
   const doneNow = st.k==='luck' ? S.usedLuck.length : S.qi;
   $('#pProg').textContent = LANG==='en'
@@ -4971,7 +4995,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v73.50';
+window.BUILD='v73.51';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
