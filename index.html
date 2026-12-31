@@ -4739,17 +4739,22 @@ function playCelebrationVideo(winIdx, titleHTML, nameText, colA, colB, podium, v
       rb.setAttribute('playsinline',''); rb.setAttribute('muted',''); rb.setAttribute('disablepictureinpicture','');
       rb.preload='auto';
       /* v73.42: مفيش أيقونة «صورة مكسورة» لحظة التحميل — الفيديو يظهر أول ما أول فريم يجهز */
-      rb.style.opacity='0'; rb.style.transition='opacity .35s ease';
-      /* v73.44: نستنى أول فريم يتعرض فعلاً (مش مجرد loadeddata) — كده مفيش أيقونة صورة مكسورة خالص */
-      let _shown=false;
-      const _show=function(){ if(_shown) return; _shown=true; rb.style.opacity='1'; };
-      if(rb.requestVideoFrameCallback){ try{ rb.requestVideoFrameCallback(function(){ _show(); }); }catch(e){} }
-      else { rb.addEventListener('playing',_show,{once:true}); rb.addEventListener('loadeddata',_show,{once:true}); }
-      setTimeout(_show,2500);
-      try{ const pp=rb.play(); if(pp&&pp.catch) pp.catch(function(){}); }catch(e){}
+      /* v73.45: الفيديو ما يتضافش للصفحة خالص غير لما يبقى جاهز يتشغّل —
+         كده المتصفح ما يرسمش بلاسهولدر «صورة مكسورة» أصلاً */
+      let _attached=false;
+      const _attach=function(){
+        if(_attached) return; _attached=true;
+        try{ st.appendChild(rb); }catch(e){}
+        rb.style.opacity='1';
+        try{ const pp=rb.play(); if(pp&&pp.catch) pp.catch(function(){}); }catch(e){}
+      };
+      rb.style.opacity='0'; rb.style.transition='opacity .3s ease';
+      rb.addEventListener('canplay',_attach,{once:true});
+      rb.addEventListener('loadeddata',_attach,{once:true});
+      setTimeout(_attach,3000);
+      try{ rb.load(); }catch(e){}
       rb.onerror=function(){ try{ rb.remove(); const im=document.createElement('img'); im.className='celebRobo'; im.alt=''; im.src='img2.png'; st.appendChild(im); }catch(e){} };
     })();
-    st.appendChild(rb);
     wrap.appendChild(st);
     /* v73.29: على الموبايل المنصة 3D بتصغر أوي — بنعمل قايمة نتيجية بالطول بنفس الروح */
     const _portrait = (window.innerHeight||0) > (window.innerWidth||0);
@@ -4968,7 +4973,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v73.44';
+window.BUILD='v73.45';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
