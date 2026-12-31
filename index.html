@@ -4569,10 +4569,10 @@ function celebVideoSrc(idx){
 /* v66: منصة جوائز 3D. podium=[{rank, teams:[{a,b,name}]}] — فريق لكل شريحة، والمتعادلين بيتقاسموا نفس الدرجة.
    variant='3' أو '4' (الرابع قدام وأوطى). كأس على درجة المركز الأول. */
 function celebPodium(st, podium, variant, _rgba, mkName, neutralA){
-  const GY=700, DX=-26, DY=-20;
+  const GY=660, DX=-26, DY=-20;
   /* v67: الدرجتين الجانبيتين أضيق شوية (155→130) والمركز التالت اتزحزح شمال 8px
      عشان هامش الفريم يبقى 40px+ من غير ما المركز الأول أو الكأس يصغروا */
-  const LAY={1:{cx:991,w:210,h:190},2:{cx:799,w:127,h:135},3:{cx:1172,w:127,h:100},4:{cx:991,w:150,h:44}};
+  const LAY={1:{cx:646,w:264,h:216},2:{cx:440,w:176,h:152},3:{cx:842,w:176,h:116},4:{cx:646,w:186,h:50}};
   const use=[1,2,3].concat(variant==='4'?[4]:[]);
   const blocks=[];
   /* v73.29: طبقة شخصيات الفرق اللي بترقص فوق درجات المنصة */
@@ -4609,11 +4609,11 @@ function celebPodium(st, podium, variant, _rgba, mkName, neutralA){
       edge.style.boxShadow='0 0 16px '+_rgba(tm.a,.5);
       seg.appendChild(edge);
       const nmEl=mkName(tm.a, tm.name);
-      nmEl.dataset.baseFs=String(Math.round(Math.min(34, Math.max(11, (L.w/teams.length)*0.28))));
-      seg.appendChild(nmEl);
+      nmEl.dataset.baseFs=String(Math.round(Math.min(34, Math.max(11, (L.w/teams.length)*0.215))));
       const ptsEl=document.createElement('div'); ptsEl.className='celebPts';
       ptsEl.innerHTML='<b style="text-shadow:0 0 10px '+_rgba(tm.a,.95)+',0 0 26px '+_rgba(tm.a,.6)+',0 0 44px '+_rgba(tm.a,.35)+'">'+((tm.pts==null?0:tm.pts))+'<i>XP</i></b>';
-      seg.appendChild(ptsEl);
+      const podCol=document.createElement('div'); podCol.className='podCol';
+      podCol.appendChild(nmEl); podCol.appendChild(ptsEl); seg.appendChild(podCol);
       const chEl=document.createElement('div'); chEl.className='celebDancer';
       chEl.style.animationDelay=(-(k*0.55)).toFixed(2)+'s';
       chEl.innerHTML=charSVG(tm.i, tm.a, tm.b);
@@ -4656,11 +4656,9 @@ function celebPodium(st, podium, variant, _rgba, mkName, neutralA){
       const colW=b.L.w/Math.max(1,b.n);
       /* v73.29: النقاط على وش الكتلة، والاسم فوقها، والشخصية واقفة على السطح بترقص */
       const Hp2=b.L.h*k;
-      const ptsH=Math.min(Hp2*0.30, 46*k);
+      const ptsH=Math.min(Hp2*0.22, 34*k);
       b.segs.querySelectorAll('.celebPts b').forEach(function(el){ el.style.fontSize=ptsH.toFixed(1)+'px'; });
-      b.segs.querySelectorAll('.celebPts').forEach(function(el){ el.style.bottom=(6*k).toFixed(1)+'px'; });
-      b.segs.querySelectorAll('.celebName').forEach(function(el){ el.style.bottom=(ptsH+10*k).toFixed(1)+'px'; });
-      (b.chars||[]).forEach(function(c,ci){
+                  (b.chars||[]).forEach(function(c,ci){
         const _hasCup=(b.rk===1);
         const ccx=(b.L.cx-b.L.w/2+colW*(ci+0.5))*kx-dw/2-(_hasCup?Math.min(colW*0.25,54)*kx:0);
         const cw=Math.min(colW*(_hasCup?0.50:0.72), _hasCup?104:120)*kx;
@@ -4973,7 +4971,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v73.45';
+window.BUILD='v73.46';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -5344,11 +5342,11 @@ body.onintro .roboLayer{top:96px !important;bottom:auto !important;left:18px !im
 #celebVid .celebRobo{position:absolute;left:5%;bottom:7%;width:min(29%,330px);height:auto;z-index:6;
   filter:drop-shadow(0 18px 30px rgba(0,0,0,.55));animation:cbFloat 4.4s ease-in-out infinite}
 @keyframes cbFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-12px) rotate(1deg)}}
-#celebVid .celebRoboVid{position:absolute;left:7%;top:50%;transform:translateY(-50%) translateZ(0);
-  will-change:transform;height:min(72vh,560px);width:auto;z-index:6;mix-blend-mode:screen;background:transparent}
+#celebVid .celebRoboVid{position:absolute;left:4%;bottom:3%;transform:translateZ(0);
+  will-change:transform;height:min(52vh,400px);width:auto;z-index:12;mix-blend-mode:screen;background:transparent}
 #celebVid .celebStage.portrait .celebRoboVid{left:50%;top:7%;transform:translateX(-50%) translateZ(0);
   height:min(34vh,360px);width:auto}
-#celebVid .celebTitle{position:absolute;left:50%;top:5%;transform:translateX(-50%);z-index:45;
+#celebVid .celebTitle{position:absolute;left:50%;top:2.5%;transform:translateX(-50%);z-index:45;
   font-size:clamp(28px,4.4vw,62px);font-weight:900;color:#fff7ee;white-space:nowrap;
   text-shadow:0 0 2px #fff,0 0 18px rgba(255,209,102,.75),0 0 46px rgba(255,209,102,.45);
   opacity:0;transition:opacity .8s ease .35s}
@@ -5413,6 +5411,11 @@ body.onintro .roboLayer{top:96px !important;bottom:auto !important;left:18px !im
 #celebVid .podiumStep .podSeg{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #celebVid .podiumStep .podSeg .segEdge{position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none}
 #celebVid .celebPlate{width:100%;height:100%;object-fit:fill;display:block;background:#07050e}
+#celebVid .podiumStep .podCol{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-end;gap:6px;padding:0 6px 16px;pointer-events:none;z-index:3}
+#celebVid .podiumStep .podCol .celebPts{position:static;left:auto;bottom:auto;transform:none;line-height:1}
+#celebVid .podiumStep .podCol .celebName{position:static;left:auto;top:auto;bottom:auto;transform:none;line-height:1.05;margin:0}
+#celebVid .podiumStep .podCol .celebName .bloom,#celebVid .podiumStep .podCol .celebName .rim{display:none}
 #celebVid .podiumStep .celebName{position:static;left:auto;top:auto;bottom:auto;transform:none;
   opacity:0;padding:.1em .2em;max-width:none;flex:0 0 auto;overflow:visible;transition:opacity .5s ease .95s}
 #celebVid .podiumStep .podSeg{padding:0 6px}
