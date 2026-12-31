@@ -224,6 +224,12 @@ body.qopen .roboLayer{display:none}
 .prow .char{width:34px}
 .prow .nm{flex:1;font-weight:800;font-size:14px}
 .prow .pts{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+/* v73.52: ترتيب كل الفرق لحد ١٠ — صفوف مضغوطة عشان الكل يبان من غير سكرول */
+#podium.many{gap:0}
+#podium.many .prow{padding:5px 10px;gap:8px;border-radius:13px;margin-bottom:5px}
+#podium.many .prow .nm{font-size:13px}
+#podium.many .prow .pts{font-size:15px}
+#podium.many .prow .medal{font-size:14px;width:22px;min-width:22px}
 .confetti{position:fixed;inset:0;z-index:9;pointer-events:none}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);z-index:20;opacity:0;
   background:rgba(20,14,32,.95);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:13px;
@@ -4421,6 +4427,7 @@ function endGame(){
     ? `<div style="font-size:25px;font-weight:800">${t('تعادل!')}</div>
        <div style="font-size:17px;font-weight:700;opacity:.92;margin-top:6px;line-height:1.6">${champs.map(r=>teamName(r.i)).join(' + ')} ${t('لديهم نفس XP')} <span class="tnum">(${champs[0].s})</span></div>`
     : `${t('مبروك')} ${teamName(rows[0].i)} <span class="trophy" style="--tc:${COLORS[rows[0].i%COLORS.length].a}">🏆</span>`;
+  $('#podium').classList.toggle('many', rows.length>6);
   $('#podium').innerHTML = rows.map(r=>{
     const c=COLORS[r.i%COLORS.length];
     const isChamp=r.rank===1;
@@ -4995,7 +5002,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v73.51';
+window.BUILD='v73.52';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
