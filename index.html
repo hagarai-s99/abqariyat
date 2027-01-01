@@ -2807,13 +2807,21 @@ const RAW_PICK = {
 function pickMethodFor(st){
   if(!st) return 'ball';
   if(st.k==='raise') return 'raise';
-  if(S.pick && S.pick[st.k]) return S.pick[st.k];
+  /* v73.54: مفتاح قديم بالترتيب (s0,s1,...) ميتقراش — كان بيلغي مطابقة النوع ويخلي كل المراحل كورة */
+  const _legacy=k=>/^s\d+$/.test(String(k||''));
+  const P=(S.pick && typeof S.pick==='object')?S.pick:{};
+  if(!_legacy(st.k) && P[st.k]) return P[st.k];
   const raw=String(st.raw||'').trim();
-  if(S.pick && S.pick[raw]) return S.pick[raw];
+  if(!_legacy(raw) && P[raw]) return P[raw];
   if(RAW_PICK[raw]) return RAW_PICK[raw];
-  const key=Object.keys(TYPE_ALIASES).filter(k=>TYPE_ALIASES[k].some(a=>raw===a||raw.indexOf(a)===0))[0];
-  if(key && S.pick && S.pick[key]) return S.pick[key];
-  /* نوع مش معروف: ننوّع بالدور عشان الحصة متبقاش كلها كورة */
+  /* v73.54: مطابقة مرنة — تشكيل/همزات/تاء مربوطة/مسافات + مطابقة جزئية */
+  const N=x=>String(x==null?'':x).replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/[^\u0621-\u064Aa-zA-Z0-9 ]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+  const nr=N(raw);
+  if(nr){
+    for(const kk in RAW_PICK){ const nk=N(kk); if(nk && (nr===nk || nr.indexOf(nk)===0 || nk.indexOf(nr)===0)) return RAW_PICK[kk]; }
+  }
+  const key=Object.keys(TYPE_ALIASES).filter(k=>TYPE_ALIASES[k].some(a=>{const na=N(a); return na && (nr===na || nr.indexOf(na)===0);}))[0];
+  if(key && !_legacy(key) && P[key]) return P[key];
   const open=STAGES.filter(x=>x.k!=='raise');
   const idx=Math.max(0,open.indexOf(st));
   return ['ball','wheel','boxes'][idx%3];
@@ -5005,7 +5013,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v73.53';
+window.BUILD='v73.54';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
