@@ -889,6 +889,7 @@ document.addEventListener('DOMContentLoaded',function(){roboPhotoSync();var im=d
     <div class="row" style="gap:8px">
       <button class="iconbtn" id="langBtn" aria-label="Language">EN</button>
       <button class="iconbtn" id="sndBtn" aria-label="الصوت">🔊</button>
+      <button class="iconbtn" id="voiceTestBtn" aria-label="اختبر صوت روبو" title="اختبر صوت روبو">♪</button>
       <button class="iconbtn" id="homeBtn" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">⌂</button>
     </div>
   </div>
@@ -4417,6 +4418,8 @@ function renderLuck(){
 function endGame(){
   if(window.__booting) return;              /* v69.9: ممنوع شاشة النهاية أثناء فتح الصفحة */
   stopTimer(); showScreen('end');
+  /* v73.53: روبو بيبارك للفايز بصوته المسجّل — المقطع كان موجود ومش مستخدم */
+  try{ if(sndOn) setTimeout(function(){ try{ playVoice('winner'); }catch(e){} }, 700); }catch(e){}
   /* ترتيب واحد بيغذي العنوان والصفوف مع بعض — مفيش حساب مكرر */
   const order=S.scores.map((s,i)=>({s,i})).sort((a,b)=>b.s-a.s || a.i-b.i);
   const rows=order.map(o=>({s:o.s,i:o.i,rank:1+order.filter(x=>x.s>o.s).length}));
@@ -5002,7 +5005,7 @@ function applyPrize(team, prize){
 }
 
 
-window.BUILD='v73.52';
+window.BUILD='v73.53';
 /* v57: صورة روبو في الإنترو كانت ملف img2.png مش موجود في الريبو — ناخد نفس الصورة المدمجة */
 try{ setTimeout(()=>{ const src=document.querySelector('#roboBox .roboImg'); if(!src||!src.src) return;
   document.querySelectorAll('img.introRobo').forEach(el=>{ if(!el.src || el.src.indexOf('img2.png')>-1) el.src=src.src; }); },0); }catch(e){}
@@ -5015,6 +5018,16 @@ $('#tmMinus').onclick=()=>{ if(S.teams>2){ S.teams--; S.plan=null; save(); rende
 $('#tmPlus').onclick=()=>{ if(S.teams<COLORS.length){ S.teams++; S.plan=null; save(); renderSetup(); } };
 $$('#perSeg button').forEach(b=>b.onclick=()=>{ S.per=Number(b.dataset.n); S.plan=null; save(); renderSetup(); });
 /* v63: زرار صوت واحد — الصوت والموسيقى مع بعض */
+/* v73.53: زرار اختبار صوت روبو — للتأكد إن الصوت شغال قبل المسابقة */
+try{
+  const _vt=document.getElementById('voiceTestBtn');
+  if(_vt) _vt.onclick=()=>{
+    try{ unlockAudio(); resumeAudio(); }catch(e){}
+    try{ if(!sndOn){ sndOn=true; musicOn=true; S.sound=true; try{save();}catch(e){} const sb=document.getElementById('sndBtn'); if(sb) sb.textContent='🔊'; } }catch(e){}
+    let ok=false; try{ ok=playVoice('start'); }catch(e){}
+    try{ toast(ok?'الصوت شغال':'مفيش صوت — اتأكد إن التاب مش مكتوم',2600); }catch(e){}
+  };
+}catch(e){}
 $('#sndBtn').onclick=()=>{
   sndOn=!sndOn; musicOn=sndOn; S.sound=sndOn; save();
   $('#sndBtn').textContent=sndOn?'🔊':'🔇';
